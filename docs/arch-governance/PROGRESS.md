@@ -26,6 +26,12 @@
 - [x] core build 验证 dist 产物
 - [ ] 独立 commit（待执行）
 
+## Round 3 — 删除 Vue toolbarUtils 死垫片（进行中）
+
+- 调用方分析：零导入（src/docs/examples 全仓无引用），仅 re-export core highlight 表
+- 方向：直接删除文件，需方直引 core；Deletional Test 通过（删后复杂性消失）
+- [x] vue typecheck 全绿， changeset 已建
+
 ## 度量
 
 - Canonical 化：cardStyles（已有先例）→ fontPickerValue（本轮）
