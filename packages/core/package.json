@@ -193,6 +193,11 @@
       "import": "./dist/utils/fontOptions.mjs",
       "require": "./dist/utils/fontOptions.js"
     },
+    "./utils/fontPickerValue": {
+      "types": "./dist/utils/fontPickerValue.d.ts",
+      "import": "./dist/utils/fontPickerValue.mjs",
+      "require": "./dist/utils/fontPickerValue.js"
+    },
     "./utils/headingCollector": {
       "types": "./dist/utils/headingCollector.d.ts",
       "import": "./dist/utils/headingCollector.mjs",
@@ -503,6 +508,9 @@
       ],
       "utils/fontOptions": [
         "./dist/utils/fontOptions.d.ts"
+      ],
+      "utils/fontPickerValue": [
+        "./dist/utils/fontPickerValue.d.ts"
       ],
       "utils/headingCollector": [
         "./dist/utils/headingCollector.d.ts"

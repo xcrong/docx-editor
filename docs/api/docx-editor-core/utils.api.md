@@ -322,6 +322,9 @@ export function getNavigationShortcutDescriptions(): Array<{
 }>;
 
 // @public
+export function getPrimaryFontFamily(fontFamily: string): string;
+
+// @public
 export function getRenderableDocumentFonts(doc: Document_2, options?: RenderableFontOptions): FontOption[];
 
 // @public
