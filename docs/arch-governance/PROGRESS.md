@@ -50,13 +50,28 @@
       renderPage 对是 barrel 环（修需动公表面或大搬迁）
 - [x] 5e：新增 bun run check:no-cycles 门禁（allowlist 3 项），node 下验证通过
 
-## Round 6 — 删除 RenderedDomContext 双垫片（进行中）
+## Round 6 — 删除 RenderedDomContext 双垫片（已完成，2eb6bb0）
 
 - 调用方分析：barrel + 3 内部调用方，全部可直指 core 深路径，公表面不变
 - [x] barrel 改源 + 3 调用方改源 + 删 2 文件；react/vue tsc 绿 + 单测 108 pass + api 无漂移
+
+## Round 7 — 同名文件对账收尾（已完成）
+
+- renderAsync / template/index：证实框架专属（createRoot vs createApp），关闭
+- plugin-api/types+index、DocxEditor/types：框架侧公开面，parity contract 覆盖，关闭
+- 全量同名对账清单清零
+
+## 收敛声明（2026-11-29）
+
+- 自主可安全实施的高价值项已收敛。剩余全为待产品/架构确认（P2）：
+  1. 打印双路径归一（需视觉验证）
+  2. 薄 re-export 兼容层删除策略（semver 边界）
+  3. 库日志政策（logger SSoT 是否建）
+- 继续条件：P2 任一项获确认，或出现新的熵增（门禁会先拦住）。
 
 ## 度量
 
 - Canonical 化：cardStyles（先例）→ fontPickerValue → cn()
 - 删除：Vue toolbarUtils 垫片 1 文件；React clsx 依赖 1 个
+- 删除：Vue toolbarUtils、RenderedDomContext 双垫片（3 文件）；React clsx 依赖
 - 防回归：沿用 api:check + parity 门禁；新增 check:no-cycles（allowlist 3 项）
