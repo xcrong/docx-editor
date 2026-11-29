@@ -15,7 +15,10 @@
  */
 
 export { default as PluginHost } from './PluginHost.vue';
-export { createRenderedDomContext, RenderedDomContextImpl } from './RenderedDomContext';
+export {
+  createRenderedDomContext,
+  RenderedDomContextImpl,
+} from '@xcrong/docx-editor-core/plugin-api/RenderedDomContext';
 
 // Built-in editor plugins (mirrors `@xcrong/docx-editor-react/plugin-api`)
 export {

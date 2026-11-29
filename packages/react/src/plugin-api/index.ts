@@ -43,7 +43,10 @@ export type {
 export { PluginHost, PLUGIN_HOST_STYLES } from './PluginHost';
 
 // Rendered DOM Context
-export { createRenderedDomContext, RenderedDomContextImpl } from './RenderedDomContext';
+export {
+  createRenderedDomContext,
+  RenderedDomContextImpl,
+} from '@xcrong/docx-editor-core/plugin-api/RenderedDomContext';
 
 // Built-in editor plugins
 export {

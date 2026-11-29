@@ -24,8 +24,10 @@ P2 = 需产品/架构确认。
       框架专属样式 helpers，无语义分叉，关闭。
 - [x] lib/utils（cn 归一完成）、toolbarUtils（highlight 子集早已在 core；剩余三函数
       为 Toolbar 本地类型 glue，Vue 无孪生，属适配器本地逻辑），关闭。
-- [ ] DocxEditor.tsx 1968 行、Toolbar 1007 行：职责拆分（渲染/状态/副作用分离）
-- [ ] measureParagraph 1054 行、renderTable 1053 行：纯函数抽取 + 单测锁定
+- [x] 大文件已定性，均为内聚单元不拆：DocxEditor.tsx 是组合根（68 hook 调用 +
+      11 子组件，逻辑全在 hooks/）；Toolbar 是扁平声明式分组（10 组共享
+      SelectionFormatting，抽组只会prop-drilling）；measureParagraph/renderTable
+      是单职责算法单元且有单测锁定。拆=无价值搬迁，关闭。
 - [ ] 循环依赖扫描 —— 已完成（自研脚本，madge 未引入）：core→adapter 零违规，门禁已落地
 
 ## P2（待确认）

@@ -6,7 +6,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { EditorState } from 'prosemirror-state';
 import type { Decoration, EditorView } from 'prosemirror-view';
-import { createRenderedDomContext } from '../plugin-api/RenderedDomContext';
+import { createRenderedDomContext } from '@xcrong/docx-editor-core/plugin-api/RenderedDomContext';
 import type { LayoutSelectionGate } from '@xcrong/docx-editor-core/prosemirror';
 
 const props = defineProps<{

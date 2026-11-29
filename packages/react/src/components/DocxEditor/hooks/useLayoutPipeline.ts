@@ -45,7 +45,7 @@ import type { HiddenProseMirrorRef } from '../HiddenProseMirror';
 import type { LayoutSelectionGate } from '../internals/LayoutSelectionGate';
 import { computeAnchorPositions } from '../internals/sidebarAnchorPositions';
 import { measureBlocks } from '../internals/measureBlock';
-import { createRenderedDomContext } from '../../../plugin-api/RenderedDomContext';
+import { createRenderedDomContext } from '@xcrong/docx-editor-core/plugin-api/RenderedDomContext';
 import type { RenderedDomContext } from '../../../plugin-api/types';
 import { viewportMinHeightPx } from '../internals/scrollUtils';
 

@@ -50,6 +50,11 @@
       renderPage 对是 barrel 环（修需动公表面或大搬迁）
 - [x] 5e：新增 bun run check:no-cycles 门禁（allowlist 3 项），node 下验证通过
 
+## Round 6 — 删除 RenderedDomContext 双垫片（进行中）
+
+- 调用方分析：barrel + 3 内部调用方，全部可直指 core 深路径，公表面不变
+- [x] barrel 改源 + 3 调用方改源 + 删 2 文件；react/vue tsc 绿 + 单测 108 pass + api 无漂移
+
 ## 度量
 
 - Canonical 化：cardStyles（先例）→ fontPickerValue → cn()
