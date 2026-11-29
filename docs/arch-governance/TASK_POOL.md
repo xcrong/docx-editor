@@ -14,23 +14,24 @@ P2 = 需产品/架构确认。
 
 ## P1（需分析）
 
-- [x] R5a/b/c 值循环已修 3 个（icons、Toolbar、measure）。剩余：
-      (a) docx parsers 6 环 + serializer 4 环 —— 递归下降天然互递归，倾向按设计接受，
-      均已定性为按设计接受，见 ADR-002；门禁 scripts/check-no-cycles.mjs 已落地。
+- [x] R5 值循环治理完成：修 3 个（icons、Toolbar、measure），余 3 个按设计接受
+      （见 ADR-002）；门禁 scripts/check-no-cycles.mjs 已落地。
 
-- [ ] agents 双实现嫌疑：`packages/agents`（面板 chrome + 工具集，68 文件）vs
-      `packages/core/src/agent/`（24 文件）。核查职责边界：是否同语义双实现，
-      能否收敛（一方包另一方，或明确分层契约）。参见 docs/agents.md 的分层表。
+- [x] agents 双实现嫌疑 —— 已查：分层清晰（tools→bridge→editorRef→core PM ops），
+      无复实现。core/agent 为无头 Document API，agents 为编辑器桥 + 工具 schema + UI。关闭。
 
-- [ ] sidebar/cardUtils、resolveItemPositions React/Vue 分叉：语义同？框架必需？
-- [ ] lib/utils、toolbarUtils React 全量 vs Vue 子集：划出 framework-agnostic 子集入 core
+- [x] sidebar/cardUtils、resolveItemPositions —— 已查：两侧均为 core 泛型实例化 +
+      框架专属样式 helpers，无语义分叉，关闭。
+- [x] lib/utils（cn 归一完成）、toolbarUtils（highlight 子集早已在 core；剩余三函数
+      为 Toolbar 本地类型 glue，Vue 无孪生，属适配器本地逻辑），关闭。
 - [ ] DocxEditor.tsx 1968 行、Toolbar 1007 行：职责拆分（渲染/状态/副作用分离）
 - [ ] measureParagraph 1054 行、renderTable 1053 行：纯函数抽取 + 单测锁定
-- [ ] 66 处 console.\* 分类治理：parse warn/error 保留，explorer/perf log 限定测试/工具
-- [ ] 循环依赖扫描（madge）+ 层间导入方向检查（core 禁止反向依赖 adapters）
+- [ ] 循环依赖扫描 —— 已完成（自研脚本，madge 未引入）：core→adapter 零违规，门禁已落地
 
 ## P2（待确认）
 
 - [ ] [?] 薄 re-export 兼容层保留策略：adapter 内 re-export 文件何时可彻底删除？
       涉及外部深路径导入契约，需确认 semver 边界。
 - [ ] [?] print popup 仍用 document.write：改 DOM-API 是否改变打印行为？需产品确认。
+- [ ] [?] 库日志政策：66 处 console.\* 以 parse warn/error 诊断为主，禁 console 会
+      误伤；是否建 core logger SSoT 并迁移，需产品确认（无生产噪声投诉前不做）。
