@@ -44,7 +44,10 @@
 - [x] 5b：Toolbar/ToolbarReview —— primitives 上提 ui/toolbarPrimitives，Toolbar re-export
       保持 './components/Toolbar' + ui.ts 路径不变；react tsc 绿 + 单测 73 pass +
       e2e toolbar-state 22 pass + api 无漂移
-- [ ] 5c：renderPage/virtualization、measure/floatingZones、parser/serializer 族
+- [x] 5c：measure/floatingZones —— 纯函数 clampFloatingWrapMargins 归位 floatingZones，
+      measureParagraph 只留 re-export；core tsc 绿 + measuring 单测 45 pass
+- [ ] 5d：剩余循环定性（parsers/serializer 递归下降是否按设计接受；renderPage 对 barrel 环）
+- [ ] 5e：新增 no-new-cycles 门禁（allowlist 机制），防回归
 
 ## 度量
 
