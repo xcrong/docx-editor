@@ -71,6 +71,7 @@
     "check:parity-bundle-size": "node scripts/check-parity-bundle-size.mjs",
     "parity-bundle-baseline:update": "node scripts/check-parity-bundle-size.mjs --update",
     "check:parity-matrix": "node scripts/check-parity-matrix.mjs",
+    "check:no-cycles": "node scripts/check-no-cycles.mjs",
     "check:a11y-parity": "node scripts/check-a11y-parity.mjs",
     "api:extract": "node scripts/api-extractor.mjs --local",
     "api:check": "node scripts/api-extractor.mjs",

@@ -1,0 +1,17 @@
+[
+  [
+    "core/src/docx/blockContentParser",
+    "core/src/docx/footnoteParser",
+    "core/src/docx/headerFooterParser",
+    "core/src/docx/paragraphParser",
+    "core/src/docx/sectionParser",
+    "core/src/docx/tableParser"
+  ],
+  [
+    "core/src/docx/serializer/paragraphSerializer",
+    "core/src/docx/serializer/paragraphSerializer/content",
+    "core/src/docx/serializer/runSerializer",
+    "core/src/docx/serializer/runSerializer/drawing"
+  ],
+  ["core/src/layout-painter/renderPage", "core/src/layout-painter/renderPage/virtualization"]
+]

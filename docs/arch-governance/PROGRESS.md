@@ -46,11 +46,12 @@
       e2e toolbar-state 22 pass + api 无漂移
 - [x] 5c：measure/floatingZones —— 纯函数 clampFloatingWrapMargins 归位 floatingZones，
       measureParagraph 只留 re-export；core tsc 绿 + measuring 单测 45 pass
-- [ ] 5d：剩余循环定性（parsers/serializer 递归下降是否按设计接受；renderPage 对 barrel 环）
-- [ ] 5e：新增 no-new-cycles 门禁（allowlist 机制），防回归
+- [x] 5d：剩余 3 循环定性为按设计接受（ADR-002）：parsers/serializer 是文法递归，
+      renderPage 对是 barrel 环（修需动公表面或大搬迁）
+- [x] 5e：新增 bun run check:no-cycles 门禁（allowlist 3 项），node 下验证通过
 
 ## 度量
 
 - Canonical 化：cardStyles（先例）→ fontPickerValue → cn()
 - 删除：Vue toolbarUtils 垫片 1 文件；React clsx 依赖 1 个
-- 防回归：沿用 api:check + parity 门禁；本轮不新增门禁
+- 防回归：沿用 api:check + parity 门禁；新增 check:no-cycles（allowlist 3 项）
