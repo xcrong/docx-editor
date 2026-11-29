@@ -188,6 +188,11 @@
       "import": "./dist/utils/findVerticalScrollParent.mjs",
       "require": "./dist/utils/findVerticalScrollParent.js"
     },
+    "./utils/cn": {
+      "types": "./dist/utils/cn.d.ts",
+      "import": "./dist/utils/cn.mjs",
+      "require": "./dist/utils/cn.js"
+    },
     "./utils/fontOptions": {
       "types": "./dist/utils/fontOptions.d.ts",
       "import": "./dist/utils/fontOptions.mjs",
@@ -505,6 +510,9 @@
       ],
       "utils/findVerticalScrollParent": [
         "./dist/utils/findVerticalScrollParent.d.ts"
+      ],
+      "utils/cn": [
+        "./dist/utils/cn.d.ts"
       ],
       "utils/fontOptions": [
         "./dist/utils/fontOptions.d.ts"

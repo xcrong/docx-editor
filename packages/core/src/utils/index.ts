@@ -120,6 +120,9 @@ export type { RenderableFontOptions } from './documentPickerFonts';
 // Font-picker value (canonical for React/Vue adapters)
 export { getPrimaryFontFamily } from './fontPickerValue';
 
+// Class-name merger (canonical for React/Vue adapters)
+export { cn, type ClassValue } from './cn';
+
 // Formatting → CSS style
 export {
   textToStyle,

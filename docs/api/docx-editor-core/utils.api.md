@@ -41,6 +41,9 @@ export interface CellAnchor<T> {
 export function clamp(value: number, min: number, max: number): number;
 
 // @public
+export type ClassValue = string | number | null | undefined | false | ClassValue[] | Record<string, boolean | undefined | null>;
+
+// @public
 export function cleanWordHtml(html: string): string;
 
 // @public
@@ -66,6 +69,9 @@ export interface ClipboardOptions {
     onError?: (error: Error) => void;
     theme?: Theme | null;
 }
+
+// @public (undocumented)
+export function cn(...inputs: ClassValue[]): string;
 
 // @public
 export function collectHeadings(doc: Node_2): HeadingInfo[];

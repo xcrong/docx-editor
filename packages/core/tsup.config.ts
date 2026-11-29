@@ -55,6 +55,7 @@ export default defineConfig([
       'utils/findReplace': 'src/utils/findReplace.ts',
       'utils/findVerticalScrollParent': 'src/utils/findVerticalScrollParent.ts',
       'utils/fontOptions': 'src/utils/fontOptions.ts',
+      'utils/cn': 'src/utils/cn.ts',
       'utils/fontPickerValue': 'src/utils/fontPickerValue.ts',
       'utils/stylePreview': 'src/utils/stylePreview.ts',
       'utils/listState': 'src/utils/listState.ts',
