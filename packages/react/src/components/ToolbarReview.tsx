@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { MaterialSymbol } from './ui/Icons';
-import { ToolbarButton, ToolbarGroup } from './Toolbar';
+import { ToolbarButton, ToolbarGroup } from './ui/toolbarPrimitives';
 import { useTranslation } from '../i18n';
 import type { EditorMode } from './DocxEditor/internals/editing-modes';
 

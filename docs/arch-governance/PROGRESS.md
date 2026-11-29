@@ -41,7 +41,9 @@
 - [x] 全库 import 图扫描：733 文件 / 2088 边；14 个 SCC，运行时值循环 6 个
 - [x] 层向检查：core → adapter 零违规，458 条跨包边方向正确
 - [x] 5a：Icons/contextMenuIcons 值循环 —— 抽取 SvgIcon 叶模块，单向化；react tsc 绿 + ui 单测 13 pass
-- [ ] 5b：Toolbar/ToolbarReview（ToolbarButton/Group 上提叶模块，ui.ts 公开路径不变）
+- [x] 5b：Toolbar/ToolbarReview —— primitives 上提 ui/toolbarPrimitives，Toolbar re-export
+      保持 './components/Toolbar' + ui.ts 路径不变；react tsc 绿 + 单测 73 pass +
+      e2e toolbar-state 22 pass + api 无漂移
 - [ ] 5c：renderPage/virtualization、measure/floatingZones、parser/serializer 族
 
 ## 度量
