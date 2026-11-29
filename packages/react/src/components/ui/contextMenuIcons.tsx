@@ -10,7 +10,7 @@
  * stays the only lookup surface.
  */
 
-import { SvgIcon, type IconProps } from './Icons';
+import { SvgIcon, type IconProps } from './SvgIcon';
 import type { ComponentType } from 'react';
 
 export function IconContentCut(props: IconProps) {

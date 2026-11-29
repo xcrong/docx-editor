@@ -36,6 +36,14 @@
 - [x] R5 转 P2：打印双路径归一需视觉验证，不做高风险小改
 - [x] 粘贴 HTML 经 DOMPurify；其余 innerHTML 为静态串/清空，风险低
 
+## Round 5 — 循环依赖治理（进行中）
+
+- [x] 全库 import 图扫描：733 文件 / 2088 边；14 个 SCC，运行时值循环 6 个
+- [x] 层向检查：core → adapter 零违规，458 条跨包边方向正确
+- [x] 5a：Icons/contextMenuIcons 值循环 —— 抽取 SvgIcon 叶模块，单向化；react tsc 绿 + ui 单测 13 pass
+- [ ] 5b：Toolbar/ToolbarReview（ToolbarButton/Group 上提叶模块，ui.ts 公开路径不变）
+- [ ] 5c：renderPage/virtualization、measure/floatingZones、parser/serializer 族
+
 ## 度量
 
 - Canonical 化：cardStyles（先例）→ fontPickerValue → cn()
