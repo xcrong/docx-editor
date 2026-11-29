@@ -12,28 +12,32 @@
 
 - [x] 全库扫描：packages 1158 个源码文件，约 24.4 万 LOC
 - [x] 确认结构：core 692 / react 198 / vue 185 / agents 68 / i18n 12
-- [x] 确认已有规范：painter 为唯一可见渲染器、Engine 归一（issue #33）、
-      UI token 单源（core/styles/editor.css）、i18n 以 en.json 为准、
-      API Extractor + parity contract + adapter-css-thin 门禁
+- [x] 确认已有规范：painter 为唯一可见渲染器、Engine 归一、UI token 单源、
+      i18n 以 en.json 为准、API Extractor + parity contract + adapter-css-thin 门禁
 - [x] 建立本目录：PROGRESS / TASK_POOL / decisions/
 
-## Round 1 — fontPickerValue 归一（进行中）
+## Round 1 — fontPickerValue 归一（已完成，b9c01ac）
 
-- [x] 调用方分析：仅 React FontPicker + Vue FontPicker + 各自同构单测
-- [x] core 新建 canonical：packages/core/src/utils/fontPickerValue.ts
-- [x] core barrel 导出 + adapters 改为 thin re-export
-- [x] typecheck（core/react/vue 全绿）+ 单测（8 pass）+ api:extract（含新子路径快照）
-- [x] core build 验证 dist 产物
-- [ ] 独立 commit（待执行）
+- [x] 调用方分析 → core 新建 canonical → barrel/tsup/package.json 三处注册
+- [x] 两适配器改为 thin re-export；typecheck 三端绿 + 单测 8 pass + build + api 快照
 
-## Round 3 — 删除 Vue toolbarUtils 死垫片（进行中）
+## Round 2 — cn() 归一（已完成，3201d7e）
 
-- 调用方分析：零导入（src/docs/examples 全仓无引用），仅 re-export core highlight 表
-- 方向：直接删除文件，需方直引 core；Deletional Test 通过（删后复杂性消失）
-- [x] vue typecheck 全绿， changeset 已建
+- [x] 调用方审计：Vue 零调用；React 约 30 处，仅字符串/false/undefined/cva 输出
+- [x] core 建零依赖 canonical + 单测；两适配器 re-export；React 弃 clsx 依赖
+
+## Round 3 — 删除 Vue toolbarUtils 死垫片（已完成，f91cdbd）
+
+- [x] 全仓零导入，直接删除；vue typecheck 绿
+
+## Round 4 — sink/噪声 triage（已完成，待提交）
+
+- [x] R4 误报关闭（registry log 已有 debug 门控）
+- [x] R5 转 P2：打印双路径归一需视觉验证，不做高风险小改
+- [x] 粘贴 HTML 经 DOMPurify；其余 innerHTML 为静态串/清空，风险低
 
 ## 度量
 
-- Canonical 化：cardStyles（已有先例）→ fontPickerValue（本轮）
-- 删除：0 文件（本轮保留 thin re-export 做兼容，后续待确认可删）
-- 防回归：沿用现有 api:check + parity 门禁；本轮不新增门禁
+- Canonical 化：cardStyles（先例）→ fontPickerValue → cn()
+- 删除：Vue toolbarUtils 垫片 1 文件；React clsx 依赖 1 个
+- 防回归：沿用 api:check + parity 门禁；本轮不新增门禁

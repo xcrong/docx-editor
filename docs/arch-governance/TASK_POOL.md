@@ -5,15 +5,18 @@ P2 = 需产品/架构确认。
 
 ## P0（下一批候选）
 
-- [ ] R2：`cn()` 归一 — React 用 clsx、Vue 手写 inline，两套同语义实现。
-      方向：core 建零依赖 canonical，两适配器 re-export，React 弃 clsx 依赖。
-      需先审计全部 cn 调用点是否超出 Vue 最小实现的子集。
-- [ ] R3：`toolbarUtils.ts` Vue 垫片 — Vue 侧仅 re-export highlight 表。
-      方向：调用方直引 core，删除垫片文件。需确认无外部深路径导入。
-- [ ] R4：`registry.ts:120 console.log` 噪声 — 插件注册 log 应走诊断开关或删除。
-- [ ] R5：`useFileIO.ts document.write` 已知 sink（CLAUDE.md 点名）— 走 print.ts DOM-API 路径。
+- [x] R2：`cn()` 归一 —— 已完成（3201d7e），core 零依赖 canonical + React 弃 clsx。
+- [x] R3：`toolbarUtils.ts` Vue 垫片 —— 已删除（f91cdbd），全仓零导入。
+- [x] R4：`registry.ts:120 console.log` —— 误报，已有 `options?.debug` 门控，无需改动。
+- [ ] [?] R5：打印双路径归一 — `useFileIO.handleDirectPrint`（live DOM clone +
+      document.write 静态骨架，零插值）vs core `openPrintWindow`（DOM-API，HTML 串输入）。
+      全量迁移需打印视觉验证，列为 P2 待确认；静态串无注入面，不做高风险小改。
 
 ## P1（需分析）
+
+- [ ] agents 双实现嫌疑：`packages/agents`（面板 chrome + 工具集，68 文件）vs
+      `packages/core/src/agent/`（24 文件）。核查职责边界：是否同语义双实现，
+      能否收敛（一方包另一方，或明确分层契约）。参见 docs/agents.md 的分层表。
 
 - [ ] sidebar/cardUtils、resolveItemPositions React/Vue 分叉：语义同？框架必需？
 - [ ] lib/utils、toolbarUtils React 全量 vs Vue 子集：划出 framework-agnostic 子集入 core
