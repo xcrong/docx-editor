@@ -1156,10 +1156,10 @@ export interface TitleBarRightProps {
 export function Toolbar(explicitProps: ToolbarProps): React__default.JSX.Element;
 
 // @public
-export function ToolbarButton(input: ToolbarButtonProps): React__default.JSX.Element;
+export function ToolbarButton(input: ToolbarButtonProps): React$1.JSX.Element;
 
 // @public
-export function ToolbarGroup(input: ToolbarGroupProps$1): React__default.JSX.Element;
+export function ToolbarGroup(input: ToolbarGroupProps$1): React$1.JSX.Element;
 
 // @public
 export interface ToolbarItem {
@@ -1252,7 +1252,7 @@ export interface ToolbarProps extends ReviewCallbacks {
 }
 
 // @public
-export function ToolbarSeparator(): React__default.JSX.Element;
+export function ToolbarSeparator(): React$1.JSX.Element;
 
 export { triggerPrint }
 
