@@ -7,6 +7,7 @@
 import type { Document, Paragraph, Run, BlockContent } from '../../types/document';
 import type { SetVariableCommand, ApplyVariablesCommand } from '../../types/agentApi';
 import { cloneDocument } from './helpers';
+import { iterateTableCellBlocks } from '../table-traversal';
 
 /**
  * Set a template variable value
@@ -64,12 +65,8 @@ export function executeApplyVariables(doc: Document, command: ApplyVariablesComm
     if (block.type === 'paragraph') {
       replaceVariablesInParagraph(block);
     } else if (block.type === 'table') {
-      for (const row of block.rows) {
-        for (const cell of row.cells) {
-          for (const cellBlock of cell.content) {
-            replaceVariablesInBlock(cellBlock);
-          }
-        }
+      for (const cellBlock of iterateTableCellBlocks(block)) {
+        replaceVariablesInBlock(cellBlock);
       }
     }
   }

@@ -11,6 +11,7 @@
  */
 
 import type { Document, BlockContent, BlockSdt, SdtProperties } from '../types/document';
+import { iterateTableCells } from './table-traversal';
 import {
   ContentControlNotFoundError,
   applyToFirst,
@@ -57,7 +58,7 @@ function maxControlId(blocks: BlockContent[]): number {
         if (typeof b.properties.id === 'number') max = Math.max(max, b.properties.id);
         walk(b.content);
       } else if (b.type === 'table') {
-        for (const row of b.rows) for (const cell of row.cells) walk(cell.content);
+        for (const cell of iterateTableCells(b)) walk(cell.content ?? []);
       }
     }
   };

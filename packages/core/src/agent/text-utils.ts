@@ -18,6 +18,8 @@ import type {
 
 import type { Position } from '../types/agentApi';
 
+import { iterateTableCellBlocks } from './table-traversal';
+
 // ============================================================================
 // TEXT EXTRACTION
 // ============================================================================
@@ -68,13 +70,9 @@ export function getHyperlinkText(hyperlink: Hyperlink): string {
 export function getTableText(table: Table): string {
   const texts: string[] = [];
 
-  for (const row of table.rows) {
-    for (const cell of row.cells) {
-      for (const block of cell.content) {
-        if (block.type === 'paragraph') {
-          texts.push(getParagraphText(block));
-        }
-      }
+  for (const block of iterateTableCellBlocks(table)) {
+    if (block.type === 'paragraph') {
+      texts.push(getParagraphText(block));
     }
   }
 
@@ -140,13 +138,9 @@ export function getBodyWordCount(body: DocumentBody): number {
  */
 export function getTableWordCount(table: Table): number {
   let count = 0;
-  for (const row of table.rows) {
-    for (const cell of row.cells) {
-      for (const block of cell.content) {
-        if (block.type === 'paragraph') {
-          count += countWords(getParagraphText(block));
-        }
-      }
+  for (const block of iterateTableCellBlocks(table)) {
+    if (block.type === 'paragraph') {
+      count += countWords(getParagraphText(block));
     }
   }
   return count;
@@ -172,13 +166,9 @@ export function getBodyCharacterCount(body: DocumentBody): number {
  */
 export function getTableCharacterCount(table: Table): number {
   let count = 0;
-  for (const row of table.rows) {
-    for (const cell of row.cells) {
-      for (const block of cell.content) {
-        if (block.type === 'paragraph') {
-          count += getParagraphText(block).length;
-        }
-      }
+  for (const block of iterateTableCellBlocks(table)) {
+    if (block.type === 'paragraph') {
+      count += getParagraphText(block).length;
     }
   }
   return count;

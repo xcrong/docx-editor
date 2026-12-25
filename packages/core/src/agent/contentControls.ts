@@ -34,6 +34,7 @@ import type {
   SdtDataBinding,
 } from '../types/document';
 import { getParagraphText, getTableText, getRunText, getHyperlinkText } from './text-utils';
+import { iterateTableCells } from './table-traversal';
 
 /** Filter for {@link findContentControls}. All provided fields must match (AND). */
 export interface ContentControlFilter {
@@ -254,10 +255,8 @@ export function findContentControls(
         if (matches(block.properties, filter)) out.push(infoOf(block, blockPath, depth, location));
         walkBlocks(block.content, location, blockPath, depth + 1); // nested controls
       } else if (block.type === 'table') {
-        for (const row of block.rows) {
-          for (const cell of row.cells) {
-            walkBlocks(cell.content, location, blockPath, depth);
-          }
+        for (const cell of iterateTableCells(block)) {
+          walkBlocks(cell.content ?? [], location, blockPath, depth);
         }
       } else if (block.type === 'paragraph') {
         walkInline(block.content, location, blockPath, depth);
@@ -631,12 +630,12 @@ function applyToFirstInTable(
 ): Table {
   if (walkDone(state)) return table;
   let changed = false;
-  const rows = table.rows.map((row) => {
+  const rows = (table.rows ?? []).map((row) => {
     if (walkDone(state)) return row;
     let rowChanged = false;
-    const cells = row.cells.map((cell) => {
+    const cells = (row.cells ?? []).map((cell) => {
       if (walkDone(state)) return cell;
-      const cellContent = cell.content as BlockContent[];
+      const cellContent = (cell.content ?? []) as BlockContent[];
       const next = applyToFirstControl(cellContent, filter, blockOp, inlineOp, state);
       if (next !== cellContent) {
         rowChanged = true;
