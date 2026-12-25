@@ -414,6 +414,17 @@ export const wordFeatures: WordFeature[] = [
     notes: 'Round-trip without loss; not rendered yet.',
   },
   {
+    id: 'images.tiff',
+    name: 'TIFF images',
+    category: 'images',
+    editing: 'none',
+    rendering: 'partial',
+    roundTrip: 'full',
+    tier: 'community',
+    notes:
+      'Baseline 8-bit TIFFs are transcoded to PNG at parse time for display; CCITT, 16-bit, and other variants fall back to the host mediaResolver.',
+  },
+  {
     id: 'images.tracked',
     name: 'Tracked image insert/delete',
     category: 'images',

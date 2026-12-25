@@ -3,7 +3,8 @@
  *
  *  - footer-hlink-image.docx : footer with a clickable PNG (a:hlinkClick → https://example.com/footer-logo)
  *  - svg-image.docx          : body drawing referencing media/image1.svg
- *  - tiff-image.docx         : body drawing referencing media/image1.tif (minimal TIFF header)
+ *  - tiff-image.docx         : body drawing referencing media/image1.tif (undecodable TIFF)
+ *  - tiff-decodable.docx     : body drawing referencing a valid 16x16 RGB baseline TIFF
  *  - null-lvltext.docx       : numbering with a level missing w:lvlText
  *  - column-sep.docx         : 2-column section with w:sep="1"
  */
@@ -161,6 +162,65 @@ await writeDocx('tiff-image.docx', {
   'word/_rels/document.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.tif"/></Relationships>`,
   'word/styles.xml': stylesXml,
   'word/media/image1.tif': tiffHeader,
+});
+
+// 3b. Decodable uncompressed 16x16 RGB baseline TIFF (red/blue quadrants)
+function makeBaselineRgbTiff(size) {
+  const pixels = Buffer.alloc(size * size * 3);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const p = (y * size + x) * 3;
+      const red = x < size / 2 === y < size / 2;
+      pixels[p] = red ? 0xff : 0x00;
+      pixels[p + 1] = 0x00;
+      pixels[p + 2] = red ? 0x00 : 0xff;
+    }
+  }
+  const tags = [
+    [0x0100, 4, 1, size],
+    [0x0101, 4, 1, size],
+    [0x0102, 3, 3, 'bps'],
+    [0x0103, 3, 1, 1],
+    [0x0106, 3, 1, 2],
+    [0x0111, 4, 1, 'strip'],
+    [0x0112, 3, 1, 1],
+    [0x0115, 3, 1, 3],
+    [0x0116, 4, 1, size],
+    [0x0117, 4, 1, pixels.length],
+    [0x011c, 3, 1, 1],
+  ];
+  const bpsOffset = 8 + 2 + tags.length * 12 + 4;
+  const stripOffset = bpsOffset + 6;
+  const tiff = Buffer.alloc(stripOffset + pixels.length);
+  tiff.write('II*\x00', 0, 'binary');
+  tiff.writeUInt32LE(8, 4);
+  tiff.writeUInt16LE(tags.length, 8);
+  tags.forEach(([id, type, count, value], i) => {
+    const e = 10 + i * 12;
+    tiff.writeUInt16LE(id, e);
+    tiff.writeUInt16LE(type, e + 2);
+    tiff.writeUInt32LE(count, e + 4);
+    if (value === 'bps') tiff.writeUInt32LE(bpsOffset, e + 8);
+    else if (value === 'strip') tiff.writeUInt32LE(stripOffset, e + 8);
+    else if (type === 3) tiff.writeUInt16LE(value, e + 8);
+    else tiff.writeUInt32LE(value, e + 8);
+  });
+  tiff.writeUInt16LE(8, bpsOffset);
+  tiff.writeUInt16LE(8, bpsOffset + 2);
+  tiff.writeUInt16LE(8, bpsOffset + 4);
+  pixels.copy(tiff, stripOffset);
+  return tiff;
+}
+await writeDocx('tiff-decodable.docx', {
+  '[Content_Types].xml': contentTypes(
+    '<Default Extension="tif" ContentType="image/tiff"/><Default Extension="tiff" ContentType="image/tiff"/>',
+    ''
+  ),
+  '_rels/.rels': pkgRels,
+  'word/document.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body><w:p><w:r><w:t>TIFF below (decodable baseline):</w:t></w:r></w:p><w:p><w:r>${drawingXml('', 'rId2')}</w:r></w:p><w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720"/></w:sectPr></w:body></w:document>`,
+  'word/_rels/document.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.tif"/></Relationships>`,
+  'word/styles.xml': stylesXml,
+  'word/media/image1.tif': makeBaselineRgbTiff(16),
 });
 
 // 4. numbering with missing lvlText

@@ -66,6 +66,7 @@
     "check:adapter-css-thin": "node scripts/check-adapter-css-thin.mjs",
     "check:parity": "bun run check:export-parity && bun run check:editor-contract && bun run check:public-docs-surface && bun run check:parity-contract && bun run check:adapter-css-thin",
     "check:i18n-bundle-size": "node scripts/check-i18n-bundle-size.mjs",
+    "check:tiff-transcoder-size": "bun scripts/check-tiff-transcoder-size.mjs",
     "check:snapshot-parity": "bun test packages/core/src/__tests__/document-roundtrip-parity.test.ts",
     "snapshot:update": "UPDATE_SNAPSHOTS=1 bun test packages/core/src/__tests__/document-roundtrip-parity.test.ts",
     "check:parity-bundle-size": "node scripts/check-parity-bundle-size.mjs",
