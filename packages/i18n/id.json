@@ -46,13 +46,13 @@
     "watermark": "Tanda Air",
     "help": "Bantuan",
     "reportIssue": "Laporkan Masalah",
-    "reviewAccept": null,
-    "reviewAcceptAll": null,
-    "reviewGroup": null,
-    "reviewNext": null,
-    "reviewPrevious": null,
-    "reviewReject": null,
-    "reviewRejectAll": null
+    "reviewAccept": "Terima perubahan",
+    "reviewAcceptAll": "Terima semua perubahan",
+    "reviewGroup": "Lacak perubahan",
+    "reviewNext": "Perubahan berikutnya",
+    "reviewPrevious": "Perubahan sebelumnya",
+    "reviewReject": "Tolak perubahan",
+    "reviewRejectAll": "Tolak semua perubahan"
   },
   "formattingBar": {
     "groups": {
@@ -129,11 +129,11 @@
   },
   "font": {
     "selectAriaLabel": "Pilih font",
-    "sansSerif": null,
-    "serif": null,
-    "monospace": null,
+    "sansSerif": "Sans Serif",
+    "serif": "Serif",
+    "monospace": "Monospace",
     "other": "Lainnya",
-    "documentFonts": null
+    "documentFonts": "Font dokumen"
   },
   "fontSize": {
     "decrease": "Perkecil ukuran font",
@@ -231,10 +231,10 @@
       "titleInsert": "Sisipkan tautan",
       "tabWebAddress": "Alamat Web",
       "tabBookmark": "Bookmark",
-      "urlLabel": null,
-      "urlPlaceholder": null,
+      "urlLabel": "URL",
+      "urlPlaceholder": "https://example.com",
       "urlHint": "Masukkan alamat web, email (mailto:), atau nomor telepon (tel:)",
-      "bookmarkLabel": null,
+      "bookmarkLabel": "Bookmark",
       "bookmarkPlaceholder": "Pilih bookmark",
       "displayTextLabel": "Tampilan teks",
       "displayTextPlaceholder": "Teks yang akan ditampilkan (opsional)",
@@ -604,27 +604,27 @@
     "tablePropertiesChanged": "Mengubah properti tabel",
     "tableInserted": "Menyisipkan tabel",
     "tableDeleted": "Menghapus tabel",
-    "paragraphMarkPropertiesChanged": null,
-    "runPropertiesChanged": null,
-    "sectionPropertiesChanged": null,
-    "tableGridChanged": null,
-    "tableExceptionsChanged": null,
-    "runBaselineApplied": null,
-    "runBoldAdded": null,
-    "runBoldRemoved": null,
-    "runColorChanged": null,
-    "runDefaultValue": null,
-    "runFontChanged": null,
-    "runFontSizeChanged": null,
-    "runHighlightChanged": null,
-    "runItalicAdded": null,
-    "runItalicRemoved": null,
-    "runStrikeAdded": null,
-    "runStrikeRemoved": null,
-    "runSubscriptApplied": null,
-    "runSuperscriptApplied": null,
-    "runUnderlineAdded": null,
-    "runUnderlineRemoved": null
+    "paragraphMarkPropertiesChanged": "Mengubah properti tanda paragraf",
+    "runPropertiesChanged": "Mengubah properti teks",
+    "sectionPropertiesChanged": "Mengubah properti bagian",
+    "tableGridChanged": "Mengubah kisi tabel",
+    "tableExceptionsChanged": "Mengubah pengecualian tabel untuk baris",
+    "runBaselineApplied": "Garis dasar diterapkan",
+    "runBoldAdded": "Tebal ditambahkan",
+    "runBoldRemoved": "Tebal dihapus",
+    "runColorChanged": "Warna diubah dari {from} ke {to}",
+    "runDefaultValue": "Bawaan",
+    "runFontChanged": "Font diubah dari {from} ke {to}",
+    "runFontSizeChanged": "Ukuran font diubah dari {from} ke {to}",
+    "runHighlightChanged": "Sorotan diubah dari {from} ke {to}",
+    "runItalicAdded": "Miring ditambahkan",
+    "runItalicRemoved": "Miring dihapus",
+    "runStrikeAdded": "Coret ditambahkan",
+    "runStrikeRemoved": "Coret dihapus",
+    "runSubscriptApplied": "Subskrip diterapkan",
+    "runSuperscriptApplied": "Superskrip diterapkan",
+    "runUnderlineAdded": "Garis bawah ditambahkan",
+    "runUnderlineRemoved": "Garis bawah dihapus"
   },
   "contextMenu": {
     "ariaLabel": "Menu tindakan AI",
@@ -655,13 +655,13 @@
       "makeCasual": "Jadikan Santai",
       "custom": "Kustom"
     },
-    "altText": null,
-    "clearFormatting": null,
-    "comment": null,
-    "editLink": null,
-    "insertLink": null,
-    "openLink": null,
-    "removeLink": null
+    "altText": "Teks alternatif",
+    "clearFormatting": "Hapus Pemformatan",
+    "comment": "Komentar",
+    "editLink": "Edit tautan",
+    "insertLink": "Sisipkan tautan",
+    "openLink": "Buka tautan",
+    "removeLink": "Hapus tautan"
   },
   "documentOutline": {
     "ariaLabel": "Struktur dokumen",
@@ -669,7 +669,7 @@
     "closeTitle": "Tutup struktur dokumen",
     "title": "Struktur Dokumen",
     "noHeadings": "Tidak ditemukan judul. Tambahkan judul ke dokumen Anda untuk melihatnya di sini.",
-    "untitled": null
+    "untitled": "(Tanpa Judul)"
   },
   "sidebar": {
     "ariaLabel": "Panel anotasi"
@@ -729,22 +729,22 @@
     "styles": {
       "title": "Gaya Tabel",
       "label": "Gaya",
-      "normalTable": null,
-      "tableGrid": null,
-      "gridTableLight": null,
-      "plainTable1": null,
-      "plainTable2": null,
-      "plainTable3": null,
-      "plainTable4": null,
-      "gridTable1Light": null,
-      "gridTable4Accent1": null,
-      "gridTable5Dark": null,
-      "listTable3Accent2": null,
-      "listTable4Accent3": null,
-      "gridTable4Accent5": null,
-      "gridTable4Accent6": null
+      "normalTable": "Tabel Normal",
+      "tableGrid": "Kisi Tabel",
+      "gridTableLight": "Kisi Tabel Terang",
+      "plainTable1": "Tabel Polos 1",
+      "plainTable2": "Tabel Polos 2",
+      "plainTable3": "Tabel Polos 3",
+      "plainTable4": "Tabel Polos 4",
+      "gridTable1Light": "Kisi Tabel 1 Terang",
+      "gridTable4Accent1": "Kisi Tabel 4 Aksen 1",
+      "gridTable5Dark": "Kisi Tabel 5 Gelap",
+      "listTable3Accent2": "Daftar Tabel 3 Aksen 2",
+      "listTable4Accent3": "Daftar Tabel 4 Aksen 3",
+      "gridTable4Accent5": "Kisi Tabel 4 Aksen 5",
+      "gridTable4Accent6": "Kisi Tabel 4 Aksen 6"
     },
-    "selectTable": null
+    "selectTable": "Pilih seluruh tabel"
   },
   "tableAdvanced": {
     "verticalAlignment": "Perataan Vertikal",
@@ -906,6 +906,6 @@
     }
   },
   "contentControls": {
-    "noOptions": null
+    "noOptions": "Tidak ada opsi"
   }
 }
