@@ -16,7 +16,7 @@ import type {
   TextFormatting,
 } from '../types/document';
 
-import type { Position } from '../types/agentApi';
+import type { Position, Range } from '../types/agentApi';
 
 import { iterateTableCellBlocks } from './table-traversal';
 
@@ -466,14 +466,78 @@ export function hasTables(body: DocumentBody): boolean {
  * Top-level only: paragraphs inside table cells are not returned, so the
  * paragraph index space is body order (the same space getBlockIndexForParagraph
  * and getParagraphAtIndex use). The document-order index space that inlines
- * table-cell paragraphs is a separate one (context.ts collectDocumentParagraphs)
- * — never mix the two.
+ * table-cell paragraphs is a separate one (collectDocumentParagraphs in this
+ * module) — never mix the two.
  *
  * @param body - Document body
  * @returns Array of paragraphs
  */
 export function getParagraphs(body: DocumentBody): Paragraph[] {
   return body.content.filter((block): block is Paragraph => block.type === 'paragraph');
+}
+
+/**
+ * Flatten body content into document-order paragraphs, tracking whether each
+ * paragraph lives inside a table cell.
+ *
+ * Addressing: paragraphIndex into the returned list is a flattened
+ * document-order index — top-level paragraphs plus table-cell paragraphs
+ * expanded inline in document order (recursively, so nested tables work).
+ * The list is unchanged for table-free documents. This is what lets a
+ * selection index point at table text at all; getParagraphs above stays
+ * top-level-only, so the two index spaces must not be mixed.
+ */
+export function collectDocumentParagraphs(body: DocumentBody): {
+  paragraphs: Paragraph[];
+  inTable: boolean[];
+} {
+  const paragraphs: Paragraph[] = [];
+  const inTable: boolean[] = [];
+  for (const block of body.content) {
+    if (block.type === 'paragraph') {
+      paragraphs.push(block);
+      inTable.push(false);
+    } else if (block.type === 'table') {
+      collectTableParagraphs(block, paragraphs, inTable);
+    }
+  }
+  return { paragraphs, inTable };
+}
+
+/**
+ * Recursively collect paragraphs from a table's cells (nested tables included).
+ *
+ * Defensive ?? [] fallbacks: external DOCX input is untrusted and may carry
+ * missing rows/cells/content arrays.
+ */
+function collectTableParagraphs(table: Table, paragraphs: Paragraph[], inTable: boolean[]): void {
+  for (const row of table.rows ?? []) {
+    for (const cell of row.cells ?? []) {
+      for (const block of cell.content ?? []) {
+        if (block.type === 'paragraph') {
+          paragraphs.push(block);
+          inTable.push(true);
+        } else if (block.type === 'table') {
+          collectTableParagraphs(block, paragraphs, inTable);
+        }
+      }
+    }
+  }
+}
+
+/**
+ * True when any paragraph covered by the range lives inside a table.
+ *
+ * @param inTable - Flags returned by collectDocumentParagraphs
+ * @param range - Selection range in the same flattened index space
+ */
+export function isRangeInTable(inTable: boolean[], range: Range): boolean {
+  for (let i = range.start.paragraphIndex; i <= range.end.paragraphIndex; i++) {
+    if (inTable[i]) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -533,6 +597,8 @@ export default {
   hasHyperlinks,
   hasTables,
   getParagraphs,
+  collectDocumentParagraphs,
+  isRangeInTable,
   getParagraphAtIndex,
   getBlockIndexForParagraph,
 };

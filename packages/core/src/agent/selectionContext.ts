@@ -5,14 +5,7 @@
  * Includes selected text, formatting, surrounding context, and suggested actions.
  */
 
-import type {
-  Document,
-  DocumentBody,
-  Paragraph,
-  Run,
-  Hyperlink,
-  TextFormatting,
-} from '../types/document';
+import type { Document, Paragraph, Run, Hyperlink, TextFormatting } from '../types/document';
 
 import type {
   SelectionContext,
@@ -23,6 +16,7 @@ import type {
 } from '../types/agentApi';
 
 import { getDocumentSummary } from './context';
+import { collectDocumentParagraphs, isRangeInTable } from './text-utils';
 
 // ============================================================================
 // TYPES
@@ -96,7 +90,10 @@ export function buildSelectionContext(
   const { contextCharsBefore = 200, contextCharsAfter = 200, includeSuggestions = true } = options;
 
   const body = doc.package.document;
-  const paragraphs = body.content.filter((block): block is Paragraph => block.type === 'paragraph');
+  // Same flattened, table-aware paragraph list as context.ts — range indices
+  // must address one index space in both builders, otherwise a table
+  // selection resolves to a different paragraph (or none) in each.
+  const { paragraphs, inTable: inTableFlags } = collectDocumentParagraphs(body);
 
   // Validate range
   if (range.start.paragraphIndex >= paragraphs.length) {
@@ -125,7 +122,7 @@ export function buildSelectionContext(
   };
 
   // Check special contexts
-  const inTable = isPositionInTable(body, range.start);
+  const inTable = isRangeInTable(inTableFlags, range);
   const inHyperlink = isPositionInHyperlink(startParagraph, range.start.offset);
 
   // Build suggested actions
@@ -164,8 +161,7 @@ export function buildExtendedSelectionContext(
 
   const { includeDocumentSummary = true } = options;
 
-  const body = doc.package.document;
-  const paragraphs = body.content.filter((block): block is Paragraph => block.type === 'paragraph');
+  const { paragraphs } = collectDocumentParagraphs(doc.package.document);
 
   // Calculate additional stats
   const wordCount = countWords(baseContext.selectedText);
@@ -207,8 +203,7 @@ export function buildExtendedSelectionContext(
  * @returns FormattingSummary object
  */
 export function getSelectionFormattingSummary(doc: Document, range: Range): FormattingSummary {
-  const body = doc.package.document;
-  const paragraphs = body.content.filter((block): block is Paragraph => block.type === 'paragraph');
+  const { paragraphs } = collectDocumentParagraphs(doc.package.document);
 
   const allFormatting: Partial<TextFormatting>[] = [];
 
@@ -409,20 +404,6 @@ function collectFormattingInRange(
       currentOffset = linkEnd;
     }
   }
-}
-
-/**
- * Check if position is in a table
- *
- * TODO: reuse the flattened table-aware paragraph collection
- * (collectDocumentParagraphs, candidate to move into text-utils.ts) so this
- * matches context.ts buildSelectionContextFromContext addressing; follow up
- * in a later issue — out of scope for the current context.ts-only fix.
- */
-function isPositionInTable(_body: DocumentBody, _position: Position): boolean {
-  // Tables are block-level, so position in a table would be in cell paragraphs
-  // For now, return false - full implementation would track paragraph sources
-  return false;
 }
 
 /**
