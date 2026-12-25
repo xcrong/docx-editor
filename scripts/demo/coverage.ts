@@ -2,7 +2,7 @@
  * Demo coverage ledger (T25-08, #59).
  *
  * Single source of truth: `docs/site/data/word-features.ts` (`wordFeatures`,
- * 80 entries on the editing/rendering/roundTrip axes). This file NEVER copies
+ * 81 entries on the editing/rendering/roundTrip axes). This file NEVER copies
  * that list — it only maps feature id -> demo section (DEMOED) or records a
  * non-demoable reason (NOT_DEMOABLE). The `check:sample-docx` guard imports
  * `checkCoverage` from here, so the ledger turns red the moment it drifts.
@@ -15,7 +15,7 @@
 import { wordFeatures, type FeatureCategory } from '../../docs/site/data/word-features.ts';
 
 /** Matrix size the ledger was written against. Bump together with the ledger. */
-export const EXPECTED_FEATURE_COUNT = 80;
+export const EXPECTED_FEATURE_COUNT = 81;
 
 /** Section file basenames (without `.ts`) that DEMOED values may point at. */
 export const KNOWN_SECTIONS = [
@@ -135,7 +135,7 @@ export function checkCoverage(): CoverageResult {
   const failures: string[] = [];
   const byId = new Map(wordFeatures.map((f) => [f.id, f]));
 
-  // 0. Matrix size pin: the ledger was written against 80 entries.
+  // 0. Matrix size pin: the ledger was written against 81 entries.
   if (wordFeatures.length !== EXPECTED_FEATURE_COUNT) {
     failures.push(
       `矩阵条数漂移：wordFeatures 共 ${wordFeatures.length} 条，台账期望 ${EXPECTED_FEATURE_COUNT} 条。` +

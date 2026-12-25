@@ -102,6 +102,9 @@ jobs:
       - name: i18n per-locale bundle size check
         run: bun run check:i18n-bundle-size
 
+      - name: TIFF transcoder budget check
+        run: bun run check:tiff-transcoder-size
+
       - name: Adapter bundle-size parity check
         run: bun run check:parity-bundle-size
 

@@ -54,6 +54,7 @@ import { loadEmbeddedFonts } from '../utils/embeddedFonts';
 import { parseFontTable } from './fontTableParser';
 import { type DocxInput, toArrayBuffer } from '../utils/docxInput';
 import { extractMetafileRaster, isMetafileMimeType } from './metafileRaster';
+import { transcodeTiffToPng } from './tiffTranscode';
 
 // ============================================================================
 // PROGRESS CALLBACK
@@ -412,10 +413,12 @@ function buildMediaMap(raw: RawDocxContent, _rels: RelationshipMap): Map<string,
     // header logos and OLE preview pictures), extract it and use that as the
     // display URL. Original bytes stay on `data` so round-trip is unaffected.
     const raster = isMetafileMimeType(mimeType) ? extractMetafileRaster(data) : null;
-    const dataUrl = mediaToDataUrl(
-      raster ? raster.bytes : data,
-      raster ? raster.mimeType : mimeType
-    );
+    // Browsers cannot decode TIFF; upgrade baseline variants to PNG for display
+    // while leaving `data` and `mimeType` untouched for round-trip.
+    const tiffPng = mimeType === 'image/tiff' ? transcodeTiffToPng(new Uint8Array(data)) : null;
+    const displayBytes = raster ? raster.bytes : (tiffPng ?? data);
+    const displayMime = raster ? raster.mimeType : tiffPng ? 'image/png' : mimeType;
+    const dataUrl = mediaToDataUrl(displayBytes, displayMime);
 
     const mediaFile: MediaFile = {
       path,
