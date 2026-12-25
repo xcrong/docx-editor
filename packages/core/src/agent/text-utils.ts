@@ -471,7 +471,13 @@ export function hasTables(body: DocumentBody): boolean {
 // ============================================================================
 
 /**
- * Get all paragraphs from document body
+ * Get all top-level paragraphs from document body
+ *
+ * Top-level only: paragraphs inside table cells are not returned, so the
+ * paragraph index space is body order (the same space getBlockIndexForParagraph
+ * and getParagraphAtIndex use). The document-order index space that inlines
+ * table-cell paragraphs is a separate one (context.ts collectDocumentParagraphs)
+ * — never mix the two.
  *
  * @param body - Document body
  * @returns Array of paragraphs
