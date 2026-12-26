@@ -903,7 +903,8 @@
     "runSubscriptApplied": "应用下标",
     "runSuperscriptApplied": "应用上标",
     "runUnderlineAdded": "添加下划线",
-    "runUnderlineRemoved": "移除下划线"
+    "runUnderlineRemoved": "移除下划线",
+    "numberingChange": null
   },
   "contentControls": {
     "noOptions": "无可用选项"

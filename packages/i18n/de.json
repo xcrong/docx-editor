@@ -903,7 +903,8 @@
     "runSubscriptApplied": "Tiefstellung angewendet",
     "runSuperscriptApplied": "Hochstellung angewendet",
     "runUnderlineAdded": "Unterstreichung hinzugefügt",
-    "runUnderlineRemoved": "Unterstreichung entfernt"
+    "runUnderlineRemoved": "Unterstreichung entfernt",
+    "numberingChange": null
   },
   "contentControls": {
     "noOptions": "Keine Optionen"

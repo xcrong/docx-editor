@@ -67,7 +67,8 @@ export interface GetContentOptions {
  * alongside the inline `insertion` / `deletion` / `moveFrom` / `moveTo` kinds.
  *
  * Mirrors the model fields on `Paragraph`: `pPrIns` → `paragraphInsertion`,
- * `pPrDel` → `paragraphDeletion`, `propertyChanges` (`w:pPrChange`) →
+ * `pPrDel` → `paragraphDeletion`, `numPrIns` (`w:pPr/w:numPr/w:ins`) →
+ * `numberingChange`, `propertyChanges` (`w:pPrChange`) →
  * `paragraphPropertyChange`, `paraRPrChange` (`CT_ParaRPrChange`) →
  * `paragraphMarkPropertyChange`, and `sectPrChange` (`w:sectPrChange`) →
  * `sectionPropertyChange` (paragraph-level and body-level placements).
@@ -75,6 +76,7 @@ export interface GetContentOptions {
 export type StructuralChangeKind =
   | 'paragraphInsertion'
   | 'paragraphDeletion'
+  | 'numberingChange'
   | 'paragraphPropertyChange'
   | 'paragraphMarkPropertyChange'
   | 'sectionPropertyChange';

@@ -1172,6 +1172,7 @@ export interface Paragraph {
     formatting?: ParagraphFormatting;
     leadingBlockMarkers?: BlockMarker[];
     listRendering?: ListRendering;
+    numPrIns?: TrackedChangeInfo;
     paraId?: string;
     paraRPrChange?: ParagraphMarkPropertyChange[];
     pPrDel?: TrackedChangeInfo;

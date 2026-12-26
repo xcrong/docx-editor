@@ -389,6 +389,8 @@ export type ParagraphAttrs = {
   pPrMoveFrom?: import('../types/content/trackedChange').RevisionInfo | null;
   /** Paragraph-mark move-to (`w:pPr/w:rPr/w:moveTo`) — insertion-like cue. */
   pPrMoveTo?: import('../types/content/trackedChange').RevisionInfo | null;
+  /** Tracked list assignment marker (`<w:pPr><w:numPr><w:ins/>`, CT_NumPr); numbering stays in `numPr`. */
+  numPrIns?: import('../types/content/trackedChange').RevisionInfo | null;
   /**
    * Paragraph property changes (`<w:pPrChange>`). Carried from the PM
    * paragraph node so the painter can render the margin change bar. Same

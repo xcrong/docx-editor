@@ -10,6 +10,9 @@
  *
  * Per-marker semantics (mirroring PM `resolveById`):
  * - accept `pPrIns` → clear the marker, structure stays split.
+ * - accept `numPrIns` → clear the marker, keep the numbering; reject → drop
+ *   the marker AND the inserted numbering (reverting to the newest
+ *   `propertyChanges` prior `numPr` when the paragraph carries one).
  * - reject `pPrIns` → clear the marker AND join with the following paragraph;
  *   the joined paragraph inherits the SECOND paragraph's pPr (Word: the
  *   surviving mark wins). No following paragraph (last in container, or next
@@ -91,6 +94,9 @@ export function collectStructuralChanges(
   }
   if (para.pPrDel) {
     push(para.pPrDel.id, 'paragraphDeletion', para.pPrDel.author, para.pPrDel.date);
+  }
+  if (para.numPrIns) {
+    push(para.numPrIns.id, 'numberingChange', para.numPrIns.author, para.numPrIns.date);
   }
   for (const entry of para.propertyChanges ?? []) {
     if (!entry?.info || typeof entry.info.id !== 'number') continue;
@@ -226,6 +232,44 @@ function rejectHostPropertyChanges(para: Paragraph): number {
   return resolved;
 }
 
+/**
+ * Resolve a tracked list-assignment insertion (`w:pPr/w:numPr/w:ins`) on one
+ * paragraph — the model counterpart of the PM `resolveNumberingChange`.
+ *
+ * `accept` drops the marker and keeps the numbering. `reject` drops both the
+ * marker and the inserted numbering, reverting to the newest `propertyChanges`
+ * prior `numPr` when the paragraph carries a snapshot (the schema has no
+ * `numPr/del` and `w:ins` carries no prior state).
+ *
+ * `id === null` matches any marker (the acceptAll/rejectAll path).
+ */
+function resolveParagraphNumberingChange(
+  para: Paragraph,
+  id: number | null,
+  mode: StructuralMode
+): number {
+  const marker = para.numPrIns;
+  if (!marker) return 0;
+  if (id !== null && marker.id !== id) return 0;
+  delete para.numPrIns;
+  if (mode !== 'reject') return 1;
+
+  // Read the prior BEFORE any propertyChanges entry is spliced (a same-id
+  // revision resolves both in one pass).
+  const entries = para.propertyChanges;
+  const newest = entries && entries.length > 0 ? entries[entries.length - 1] : undefined;
+  const priorNumPr = newest?.previousFormatting?.numPr;
+  const formatting: ParagraphFormatting = para.formatting ?? {};
+  if (priorNumPr) {
+    formatting.numPr = priorNumPr;
+  } else {
+    delete formatting.numPr;
+    delete para.listRendering;
+  }
+  if (Object.keys(formatting).length > 0) para.formatting = formatting;
+  return 1;
+}
+
 /** Resolve one paragraph's property/section entries carrying `id`. */
 function resolveParagraphEntries(para: Paragraph, id: number, mode: StructuralMode): number {
   let count = 0;
@@ -342,6 +386,12 @@ export function resolveStructuralById(
     }
   }
 
+  // Phase 1b — numbering markers. Must precede the property/section phase: a
+  // reject reads the sibling `propertyChanges` prior, which phase 2 clears.
+  walkContainers(blocks, (_container, _index, para) => {
+    count += resolveParagraphNumberingChange(para, id, mode);
+  });
+
   // Phase 2 — property/section restores on the live paragraphs.
   walkContainers(blocks, (_container, _index, para) => {
     count += resolveParagraphEntries(para, id, mode);
@@ -396,6 +446,9 @@ export function resolveAllStructural(blocks: BlockContent[], mode: StructuralMod
   }
 
   walkContainers(blocks, (_container, _index, para) => {
+    // Numbering markers first: the reject path reads the paragraph's
+    // `propertyChanges` prior before this pass deletes those entries.
+    count += resolveParagraphNumberingChange(para, null, mode);
     const propChanges = para.propertyChanges;
     if (propChanges) {
       // Reject walks stacked sessions newest-first (entries append, so the
@@ -502,6 +555,7 @@ export function maxStructuralRevisionId(body: DocumentBody): number {
   walkContainers(body.content, (_container, _index, para) => {
     consider(para.pPrIns?.id);
     consider(para.pPrDel?.id);
+    consider(para.numPrIns?.id);
     for (const entry of para.propertyChanges ?? []) consider(entry?.info?.id);
     for (const entry of para.paraRPrChange ?? []) consider(entry?.info?.id);
     consider(para.sectionProperties?.sectPrChange?.info?.id);

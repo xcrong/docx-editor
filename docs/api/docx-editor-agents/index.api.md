@@ -181,7 +181,7 @@ export interface ReviewComment {
 }
 
 // @public
-export type StructuralChangeKind = 'paragraphInsertion' | 'paragraphDeletion' | 'paragraphPropertyChange' | 'paragraphMarkPropertyChange' | 'sectionPropertyChange';
+export type StructuralChangeKind = 'paragraphInsertion' | 'paragraphDeletion' | 'numberingChange' | 'paragraphPropertyChange' | 'paragraphMarkPropertyChange' | 'sectionPropertyChange';
 
 // @public
 export class TextNotFoundError extends Error {

@@ -480,6 +480,14 @@ function paragraphFormattingToAttrs(
       date: paragraph.pPrMoveTo.date ?? null,
     };
   }
+  // Tracked list-assignment insertion (w:pPr/w:numPr/w:ins, CT_NumPr).
+  if (paragraph.numPrIns) {
+    attrs.numPrIns = {
+      revisionId: paragraph.numPrIns.id,
+      author: paragraph.numPrIns.author,
+      date: paragraph.numPrIns.date ?? null,
+    };
+  }
 
   // Paragraph-property change history (w:pPrChange). Passed through as the
   // model array; serializer reads it back via fromProseDoc.

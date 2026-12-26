@@ -122,6 +122,10 @@ export interface TrackedChangeEntry {
    *   render "original → revised".
    * - `sectionPropertiesChanged` — section geometry was changed
    *   (`w:sectPrChange`).
+   * - `numberingChange` — a list assignment was inserted under track
+   *   changes (`<w:pPr><w:numPr><w:ins/>`). Accept keeps the numbering;
+   *   reject removes it (restoring a prior `w:pPrChange` numbering when the
+   *   document carries one).
    */
   type:
     | 'insertion'
@@ -144,7 +148,8 @@ export interface TrackedChangeEntry {
     | 'tableExceptionsChanged'
     | 'tableGridChanged'
     | 'paragraphMarkPropertiesChanged'
-    | 'sectionPropertiesChanged';
+    | 'sectionPropertiesChanged'
+    | 'numberingChange';
   /**
    * Affected text. For inline types this is the run's text; for
    * structural types it's the surrounding paragraph / cell content

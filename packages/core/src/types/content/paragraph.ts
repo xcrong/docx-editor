@@ -122,6 +122,17 @@ export interface Paragraph {
    * joins this paragraph with the following one.
    */
   pPrMoveTo?: TrackedChangeInfo;
+  /**
+   * Tracked list-assignment insertion (`w:pPr/w:numPr/w:ins`,
+   * `CT_NumPr`, wml.xsd:1004). Set when this paragraph's numbering was
+   * applied under track changes: the list item itself reads as the accepted
+   * state (the `numPr` stays in `formatting`), and the revision rides here.
+   * Accept clears the marker and keeps the numbering; reject removes the
+   * inserted numbering — reverting to the prior `numPr` of a sibling
+   * `w:pPrChange` snapshot when the document carries one (the schema has no
+   * `numPr/del` and no prior-state child inside `w:ins`).
+   */
+  numPrIns?: TrackedChangeInfo;
   /** Paragraph content */
   content: ParagraphContent[];
   /**
