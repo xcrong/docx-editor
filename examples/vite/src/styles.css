@@ -6,6 +6,14 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Demo title-bar language picker (see LocaleSelect in App.tsx): the native
+   select is transparent inside a chip button, so the focus ring renders on the
+   wrapper instead of the (outline-less) select itself. */
+.locale-control:focus-within {
+  border-color: var(--doc-primary);
+  box-shadow: 0 0 0 2px var(--doc-primary-light);
+}
+
 /* Mobile responsive overrides */
 @media (max-width: 768px) {
   /* Compact toolbar on mobile - horizontal scroll instead of wrapping */

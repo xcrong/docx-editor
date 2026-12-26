@@ -88,15 +88,32 @@ const styles: Record<string, React.CSSProperties> = {
     background: 'var(--doc-bg-subtle)',
     borderRadius: '4px',
   },
-  localeSelect: {
-    padding: '5px 8px',
+  localeControl: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+    padding: '4px 10px',
     background: 'var(--doc-surface)',
     border: '1px solid var(--doc-border)',
     borderRadius: '6px',
-    cursor: 'pointer',
-    fontSize: '12px',
+    color: 'var(--doc-text-muted)',
+    transition: 'border-color 0.15s, box-shadow 0.15s',
+  },
+  localeSelect: {
+    appearance: 'none',
+    WebkitAppearance: 'none',
+    MozAppearance: 'none',
+    background: 'transparent',
+    border: 'none',
+    outline: 'none',
+    padding: 0,
+    margin: 0,
+    fontFamily: 'inherit',
+    fontSize: '13px',
     fontWeight: 500,
+    lineHeight: '18px',
     color: 'var(--doc-text)',
+    cursor: 'pointer',
   },
 };
 
@@ -120,6 +137,68 @@ function useResponsiveLayout() {
   }, []);
 
   return { zoom, isMobile };
+}
+
+/**
+ * Language picker. Styled as a chip button (surface + border + radius 6) so it
+ * sits with the Open/New/Save buttons instead of looking like a raw OS select —
+ * the native control is made transparent and the globe / chevron icons carry
+ * the affordance. Focus ring renders on the wrapper (see `.locale-control` in
+ * styles.css).
+ */
+function LocaleSelect({
+  value,
+  onChange,
+}: {
+  value: LocaleCode;
+  onChange: (value: LocaleCode) => void;
+}) {
+  return (
+    <span className="locale-control" style={styles.localeControl}>
+      <svg
+        aria-hidden="true"
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M2 12h20" />
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+      </svg>
+      <select
+        aria-label="Editor language"
+        data-testid="locale-select"
+        value={value}
+        onChange={(e) => onChange(e.target.value as LocaleCode)}
+        onMouseDown={(e) => e.stopPropagation()}
+        style={styles.localeSelect}
+      >
+        {LOCALE_OPTIONS.map((opt) => (
+          <option key={opt.code} value={opt.code}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+      <svg
+        aria-hidden="true"
+        width="12"
+        height="12"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </span>
+  );
 }
 
 /** Fumadocs-style segmented light/dark toggle (sun/moon, sliding highlight). */
@@ -423,20 +502,7 @@ export function App() {
   const renderTitleBarRight = useCallback(
     () => (
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <select
-          aria-label="Editor language"
-          data-testid="locale-select"
-          value={localeCode}
-          onChange={(e) => setLocaleCode(e.target.value as LocaleCode)}
-          onMouseDown={(e) => e.stopPropagation()}
-          style={styles.localeSelect}
-        >
-          {LOCALE_OPTIONS.map((opt) => (
-            <option key={opt.code} value={opt.code}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+        <LocaleSelect value={localeCode} onChange={setLocaleCode} />
         <ThemeToggle value={colorMode} onChange={setColorMode} />
         <label style={styles.fileInputLabel} onMouseDown={(e) => e.stopPropagation()}>
           <input
