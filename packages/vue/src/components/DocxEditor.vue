@@ -282,6 +282,18 @@
             @context-menu="handleSelectedImageContextMenu"
           />
 
+          <!-- Plugin overlays (highlights, annotations) — same slot React
+             renders: absolute inset over the pages, passive (pointer-events:
+             none), above the image selection overlay and below the decoration
+             layer so plugin marks never steal clicks or cover decorations. -->
+          <div
+            v-if="pluginOverlays"
+            class="paged-editor__plugin-overlays"
+            :style="pluginOverlaysStyle"
+          >
+            <PluginOverlaysSlot :content="pluginOverlays" />
+          </div>
+
           <DecorationLayer
             :get-view="getEditorViewForDecorations"
             :get-pages-container="getPagesContainerForDecorations"
@@ -417,7 +429,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import {
+  ref,
+  shallowRef,
+  computed,
+  watch,
+  onMounted,
+  onBeforeUnmount,
+  nextTick,
+  type CSSProperties,
+} from 'vue';
 import type { EditorView } from 'prosemirror-view';
 import { TextSelection } from 'prosemirror-state';
 import { getSelectionInfo as getSelectionInfoImpl } from '../utils/refApiQueries';
@@ -446,6 +467,7 @@ import VerticalRuler from './ui/VerticalRuler.vue';
 import DocxEditorMenuBar from './DocxEditor/DocxEditorMenuBar.vue';
 import DocxEditorDialogs from './DocxEditor/DocxEditorDialogs.vue';
 import DocxEditorOverlays from './DocxEditor/DocxEditorOverlays.vue';
+import PluginOverlaysSlot from './DocxEditor/pluginOverlaysSlot';
 import HyperlinkPopup from './ui/HyperlinkPopup.vue';
 import type { TrackedChangeEntry } from './sidebar/sidebarUtils';
 import type { EditorMode, DocxEditorProps } from './DocxEditor/types';
@@ -506,6 +528,8 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   theme: null,
   colorMode: 'light',
   externalPlugins: () => [],
+  // Explicit `undefined` default: the prop is optional content, not a Boolean.
+  pluginOverlays: undefined,
   showZoomControl: true,
   initialZoom: 1,
   toolbarExtra: undefined,
@@ -555,6 +579,20 @@ const stateTick = ref(0);
 const contentChangeSubscribers = new Set<(document: unknown) => void>();
 const selectionChangeSubscribers = new Set<(selection: unknown) => void>();
 const syncCoordinator = new LayoutSelectionGate();
+// Mirrors React's `pluginOverlaysStyles` (DocxEditor/internals/styles.ts):
+// absolute over the pages container, no pointer capture, visible overflow so
+// overlays can extend past the page edge, above painter chrome but below the
+// sidebar.
+const pluginOverlaysStyle: CSSProperties = {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  pointerEvents: 'none',
+  overflow: 'visible',
+  zIndex: 8,
+};
 const showFindReplace = ref(false);
 const showHyperlink = ref(false);
 const showInsertSymbol = ref(false);
