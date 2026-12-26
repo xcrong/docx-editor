@@ -38,18 +38,50 @@
           </div>
         </template>
         <template #title-bar-right>
-          <select
-            class="locale-select"
-            aria-label="Editor language"
-            data-testid="locale-select"
-            :value="localeCode"
-            @change="onLocaleChange"
-            @mousedown.stop
-          >
-            <option v-for="opt in LOCALE_OPTIONS" :key="opt.code" :value="opt.code">
-              {{ opt.label }}
-            </option>
-          </select>
+          <span class="locale-control">
+            <svg
+              aria-hidden="true"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M2 12h20" />
+              <path
+                d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
+              />
+            </svg>
+            <select
+              class="locale-select"
+              aria-label="Editor language"
+              data-testid="locale-select"
+              :value="localeCode"
+              @change="onLocaleChange"
+              @mousedown.stop
+            >
+              <option v-for="opt in LOCALE_OPTIONS" :key="opt.code" :value="opt.code">
+                {{ opt.label }}
+              </option>
+            </select>
+            <svg
+              aria-hidden="true"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
           <div class="theme-toggle" role="radiogroup" aria-label="Color theme" @mousedown.stop>
             <button
               type="button"
@@ -799,15 +831,41 @@ function handleReady() {
 }
 
 /* Fumadocs-style segmented light/dark toggle (mirrors the React demo). */
-.locale-select {
-  padding: 5px 8px;
+/* Language picker: chip button (surface + border + radius 6) matching the
+   neighbouring Open/New/Save buttons; the native select is transparent and the
+   globe / chevron icons carry the affordance. */
+.locale-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
   background: var(--doc-surface);
   border: 1px solid var(--doc-border);
   border-radius: 6px;
-  cursor: pointer;
-  font-size: 12px;
+  color: var(--doc-text-muted);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.locale-control:focus-within {
+  border-color: var(--doc-primary);
+  box-shadow: 0 0 0 2px var(--doc-primary-light);
+}
+.locale-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: 13px;
   font-weight: 500;
+  line-height: 18px;
   color: var(--doc-text);
+  cursor: pointer;
 }
 .theme-toggle {
   display: inline-flex;
