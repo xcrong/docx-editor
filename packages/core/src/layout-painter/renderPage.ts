@@ -70,6 +70,7 @@ import {
 import { renderFloatingImagesLayer } from './floatingImageLayer';
 import {
   renderHeaderFooterContent,
+  hasHeaderFooterOutOfFlowContent,
   type HeaderFooterContent,
   type HeaderFooterLayoutInfo,
 } from './renderPage/headerFooter';
@@ -373,11 +374,11 @@ function applyContentAreaStyles(element: HTMLElement, page: Page): void {
   element.style.bottom = `${margins.bottom}px`;
   element.style.overflow = 'visible';
   element.style.zIndex = '1';
-  // Body content paints above page-anchored "behind" shapes (e.g. a header
-  // watermark at z-index 0) but below nothing else new: children keep their
-  // relative order, and overlays use explicit high z-indexes. Without this,
-  // a behind shape can only hide behind the page background (z-index -1) or
-  // cover the text (z-index 0) — there is no in-between (#103 follow-up).
+  // Layering sandwich: page background → behind out-of-flow objects (HF behind
+  // text boxes at z-index 0, watermark layer, back page border) → this content
+  // area (1) → inFront objects (HF inFront 1, front floating-image layer 10,
+  // front page border 20). Without it a behind shape has no layer between the
+  // page background and the body text: -1 hides it, 0 covers the text (#103).
 }
 
 /**
@@ -923,16 +924,15 @@ export function renderPage(
         layout
       );
       headerContentEl.style.top = `${-headerVisualTop}px`;
-      // Do not clip header containers that include media. Their measured content
-      // height can exclude absolutely positioned runs, which causes visible cut-off.
-      // Floating text boxes count too: a page-anchored behind-doc shape (e.g. the
-      // demo CONFIDENTIAL watermark) is positioned at page center, far below the
-      // header band — clipping would cut it off entirely (#103 follow-up).
-      // Blocks-data check (not a DOM query) so inline boxes keep clipping.
-      const hasHeaderFloat = (options.headerContent?.blocks ?? []).some(
-        (b) => b.kind === 'textBox' && b.displayMode === 'float'
-      );
-      if (headerContentEl.querySelector('img') || hasHeaderFloat) {
+      // Do not clip the band while the header holds an out-of-flow object
+      // (floating text box or table, anchored image, floating image run): those
+      // anchor to the page/margin and can sit far outside the band (#103
+      // follow-up). Block data, not a DOM query, so inline content keeps the
+      // clip; the `img` probe stays as a fallback for images it can't see.
+      if (
+        hasHeaderFooterOutOfFlowContent(options.headerContent) ||
+        headerContentEl.querySelector('img')
+      ) {
         shouldClipHeader = false;
       }
       headerEl.appendChild(headerContentEl);
@@ -995,12 +995,12 @@ export function renderPage(
       // the content up by the same amount to keep it painted in place (a normal
       // footer with no float has a zero delta, so this is a no-op there).
       footerContentEl.style.top = `${-footerVisualTop - (actualFooterHeight - interactiveFooterHeight)}px`;
-      // Same as the header: floating text boxes escape the band (positions are
-      // page/margin-anchored), so they must not be clipped with it (#103).
-      const hasFooterFloat = (options.footerContent?.blocks ?? []).some(
-        (b) => b.kind === 'textBox' && b.displayMode === 'float'
-      );
-      if (footerContentEl.querySelector('img') || hasFooterFloat) {
+      // Same as the header: out-of-flow objects anchor to the page/margin and
+      // escape the band, so they must not be clipped with it (#103).
+      if (
+        hasHeaderFooterOutOfFlowContent(options.footerContent) ||
+        footerContentEl.querySelector('img')
+      ) {
         shouldClipFooter = false;
       }
       footerEl.appendChild(footerContentEl);
