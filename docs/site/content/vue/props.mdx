@@ -165,7 +165,15 @@ const fonts = [
 </template>
 ```
 
-Keep the array reference stable (declared once in `setup`, not rebuilt inline). Font-load failures surface through the `@error` event; with no listener attached they fall back to `console.warn`. Note that React's `onFontsLoaded` callback has no Vue equivalent yet.
+Keep the array reference stable (declared once in `setup`, not rebuilt inline). Font-load failures surface through the `@error` event; with no listener attached they fall back to `console.warn`. Font readiness mirrors React's `onFontsLoaded`: the `on-fonts-loaded` prop fires once the registered faces are ready. It stays a prop (there is no `@fonts-loaded` event), and the callback is read at fire time, so an inline handler is fine:
+
+```vue
+<DocxEditor
+  :document-buffer="buf"
+  :fonts="fonts"
+  :on-fonts-loaded="() => (fontsReady = true)"
+/>
+```
 
 ### Title bar slots
 
@@ -212,7 +220,7 @@ These React callbacks are also available as props, so the `@kebab-case` listener
 | `onEditorViewReady` | `@editor-view-ready` |
 | `onPrint` | `@print` |
 
-There is no `@save`, `@fonts-loaded`, `@copy`, `@cut`, or `@paste` in Vue. For saving, call `save()` on the template ref; for clipboard hooks, use the `useClipboard` composable from `/composables`.
+There is no `@save`, `@copy`, `@cut`, or `@paste` in Vue. For saving, call `save()` on the template ref; for clipboard hooks, use the `useClipboard` composable from `/composables`. Font readiness arrives through the `on-fonts-loaded` prop rather than an event.
 
 ```vue
 <DocxEditor

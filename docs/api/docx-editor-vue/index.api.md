@@ -75,6 +75,7 @@ export interface DocxEditorProps {
     onDocumentNameChange?: (name: string) => void;
     onEditorViewReady?: (view: EditorView) => void;
     onError?: (error: Error) => void;
+    onFontsLoaded?: () => void;
     onModeChange?: (mode: EditorMode) => void;
     onOpen?: (file: File) => void | Promise<void>;
     onPrint?: () => void;

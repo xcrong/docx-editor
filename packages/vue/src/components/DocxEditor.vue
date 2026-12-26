@@ -522,6 +522,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   onDocumentNameChange: undefined,
   documentNameEditable: true,
   renderTitleBarRight: undefined,
+  onFontsLoaded: undefined,
 });
 
 const emit = defineEmits<{
@@ -717,7 +718,8 @@ useFontLifecycle(
   (err) => {
     emit('error', err);
     props.onError?.(err);
-  }
+  },
+  () => props.onFontsLoaded
 );
 
 const activeFormattingView = useActiveFormattingView({
