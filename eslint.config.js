@@ -360,6 +360,19 @@ export default [
     },
   },
 
+  // footnoteLayout.ts is the footnote/endnote pipeline — ref scanning,
+  // content conversion through the body pipeline, per-page reservation, and
+  // the document-end endnote section — kept in one module so React and Vue
+  // share it. The endnote `w:endnotePr w:numFmt` policy (#171) pushed it just
+  // past the default 1000. Modest headroom while the cap still enforces a
+  // ceiling.
+  {
+    files: ['packages/core/src/layout-bridge/footnoteLayout.ts'],
+    rules: {
+      'max-lines': ['error', { max: 1060, skipBlankLines: false, skipComments: false }],
+    },
+  },
+
   // Agent-use framework-agnostic surface — top-level utilities + tools/,
   // ai-sdk/ (excluding the per-framework entry files), i18n/, __tests__/.
   // TODO: drop the `ignores` list once task §9 migrates the React hooks
