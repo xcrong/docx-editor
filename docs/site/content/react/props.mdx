@@ -92,7 +92,7 @@ Toggle the built-in UI on or off.
 | `showRuler` | `boolean` | `false` | Page ruler above the document body. |
 | `rulerUnit` | `'inch' \| 'cm'` | `'inch'` | Ruler unit. |
 | `showMarginGuides` | `boolean` | `false` | Faint guides at page margins. |
-| `marginGuideColor` | `string` | `'#c0c0c0'` | CSS color for the guides above. |
+| `marginGuideColor` | `string` | `undefined` | CSS color for margin guides. Declared on both adapters for parity — neither renders margin guides yet, so it is a no-op. |
 | `showOutline` | `boolean` | `false` | Document outline / table of contents drawer. |
 | `showOutlineButton` | `boolean` | `true` | Outline toggle button in the toolbar. |
 | `showFileOpen` | `boolean` | `true` | Show `File > Open` and enable Cmd/Ctrl+O. Set `false` when your app provides its own open action. |

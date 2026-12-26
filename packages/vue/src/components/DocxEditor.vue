@@ -495,6 +495,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   showHelpMenu: true,
   showMenuBar: true,
   showRuler: true,
+  marginGuideColor: undefined,
   documentName: '',
   readOnly: false,
   author: 'User',
