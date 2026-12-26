@@ -4,15 +4,18 @@
   English (`packages/agents/i18n/en.json`); pass `labels` to translate.
 -->
 <template>
-  <!-- role=region (not dialog) — focus management for a real dialog
-       (initial focus + return on close + trap) is a follow-up. -->
+  <!-- Modal dialog: focus is trapped inside while visible (initial focus,
+       Tab cycling, Escape closes, focus returns on close) — see
+       ../composables/useDialogFocusTrap. -->
   <div
     v-if="isVisible"
+    ref="rootEl"
     class="ai-preview"
-    role="region"
+    role="dialog"
+    aria-modal="true"
     :aria-label="actionLabel"
     tabindex="-1"
-    @keydown.esc.stop="emit('reject')"
+    @keydown="onKeydown"
   >
     <div class="ai-preview__header">
       <span class="ai-preview__title">{{ actionLabel }}</span>
@@ -52,6 +55,7 @@
 
       <textarea
         v-if="allowEdit && isEditing"
+        ref="textareaEl"
         v-model="editedText"
         class="ai-preview__textarea"
         rows="4"
@@ -80,8 +84,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import en from '../../../i18n/en.json';
+import { useDialogFocusTrap } from '../composables/useDialogFocusTrap';
 
 export interface AIResponsePreviewLabels {
   loading?: string;
@@ -125,6 +130,23 @@ const emit = defineEmits<{
 
 const isEditing = ref(false);
 const editedText = ref('');
+const rootEl = ref<HTMLElement | null>(null);
+const textareaEl = ref<HTMLTextAreaElement | null>(null);
+
+const { onKeydown, focusInitial } = useDialogFocusTrap({
+  root: rootEl,
+  active: () => props.isVisible,
+  onEscape: () => emit('reject'),
+  initialFocus: () => (isEditing.value ? textareaEl.value : null),
+});
+
+// The Edit button unmounts as the textarea mounts, so focus would fall out of
+// the dialog unless it is handed to the textarea explicitly.
+watch(isEditing, async (editing) => {
+  if (!editing) return;
+  await nextTick();
+  focusInitial();
+});
 
 const resolved = computed(() => ({
   loading: props.labels?.loading ?? en.aiPreview.loading,
