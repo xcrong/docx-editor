@@ -20,6 +20,7 @@ import type { FontDefinition } from '@xcrong/docx-editor-core/utils';
 import type { StyleValue, VNodeChild } from 'vue';
 import type { EditorRefLike } from '@xcrong/docx-editor-agents/bridge';
 import type { PMContentControl } from '@xcrong/docx-editor-core/prosemirror';
+import type { RenderedDomContext } from '@xcrong/docx-editor-core/plugin-api';
 import type { ContentControlFilter, ContentControlValue } from '@xcrong/docx-editor-core/agent';
 import type { Translations } from '@xcrong/docx-editor-i18n';
 
@@ -128,6 +129,13 @@ export interface DocxEditorProps {
   onSelectionChange?: (state: SelectionState | null) => void;
   /** Callback fired once the underlying ProseMirror EditorView is ready. */
   onEditorViewReady?: (view: EditorView) => void;
+  /**
+   * Callback when rendered DOM context is ready (for plugin overlays and
+   * position mapping). Fires after each paint pass with a context over the
+   * painted pages container, once the pages DOM exists. Mirrors React's prop
+   * of the same name.
+   */
+  onRenderedDomContextReady?: (context: RenderedDomContext) => void;
   /** Callback fired when a top-level comment is added via the UI. */
   onCommentAdd?: (comment: Comment) => void;
   /** Callback fired when a comment is resolved via the UI. Receives the comment with `done: true`. */

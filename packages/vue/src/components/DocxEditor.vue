@@ -619,6 +619,7 @@ const {
   pagesContainer: pagesRef,
   readOnly,
   getZoom: () => zoom.value || 1,
+  getOnRenderedDomContextReady: () => props.onRenderedDomContextReady,
   externalPlugins: props.externalPlugins,
   syncCoordinator,
   editorMode,
