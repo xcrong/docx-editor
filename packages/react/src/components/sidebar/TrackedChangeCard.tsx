@@ -198,6 +198,18 @@ export function TrackedChangeCard({
               </>
             ) : null}
           </>
+        ) : change.type === 'numberingChange' ? (
+          <>
+            {t('revisions.numberingChange')}
+            {change.text ? (
+              <>
+                {': '}
+                <span style={{ color: 'var(--doc-text-muted)', fontWeight: 500 }}>
+                  &quot;{truncateText(change.text)}&quot;
+                </span>
+              </>
+            ) : null}
+          </>
         ) : change.type === 'runPropertiesChanged' ? (
           <>
             {describeRunPropertyChange(change.priorFormatting, change.currentFormatting, (k, p) =>

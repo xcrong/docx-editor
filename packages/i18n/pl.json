@@ -43,16 +43,16 @@
     "save": "Zapisz",
     "saveShortcut": "Ctrl+S",
     "watermark": "Znak wodny",
-    "break": null,
-    "sectionBreakContinuous": null,
-    "sectionBreakNextPage": null,
-    "reviewAccept": null,
-    "reviewAcceptAll": null,
-    "reviewGroup": null,
-    "reviewNext": null,
-    "reviewPrevious": null,
-    "reviewReject": null,
-    "reviewRejectAll": null
+    "break": "Podział",
+    "sectionBreakContinuous": "Podział sekcji (ciągły)",
+    "sectionBreakNextPage": "Podział sekcji (następna strona)",
+    "reviewAccept": "Zaakceptuj zmianę",
+    "reviewAcceptAll": "Zaakceptuj wszystkie zmiany",
+    "reviewGroup": "Śledź zmiany",
+    "reviewNext": "Następna zmiana",
+    "reviewPrevious": "Poprzednia zmiana",
+    "reviewReject": "Odrzuć zmianę",
+    "reviewRejectAll": "Odrzuć wszystkie zmiany"
   },
   "formattingBar": {
     "groups": {
@@ -89,8 +89,8 @@
     "imageProperties": "Właściwości obrazu",
     "imagePropertiesShortcut": "Właściwości obrazu (tekst alternatywny, obramowanie)...",
     "clearFormatting": "Wyczyść formatowanie",
-    "commentsAndChanges": null,
-    "moreItems": null
+    "commentsAndChanges": "Komentarze i zmiany",
+    "moreItems": "{count, plural, one {# dodatkowa pozycja} few {# dodatkowe pozycje} many {# dodatkowych pozycji} other {# dodatkowych pozycji}}"
   },
   "alignment": {
     "alignLeft": "Wyrównaj do lewej",
@@ -116,7 +116,7 @@
     "double": "Podwójna",
     "lineSpacingTitle": "Interlinia: {label}",
     "paragraphSpacing": "Odstępy między akapitami",
-    "label": null
+    "label": "Interlinia"
   },
   "styles": {
     "selectAriaLabel": "Wybierz styl akapitu",
@@ -132,8 +132,8 @@
     "sansSerif": "Sans Serif",
     "serif": "Serif",
     "monospace": "Monospace",
-    "other": null,
-    "documentFonts": null
+    "other": "Inne",
+    "documentFonts": "Czcionki dokumentu"
   },
   "fontSize": {
     "decrease": "Zmniejsz rozmiar czcionki",
@@ -143,9 +143,9 @@
   },
   "zoom": {
     "ariaLabel": "Powiększenie: {label}",
-    "zoomIn": null,
-    "zoomLevel": null,
-    "zoomOut": null
+    "zoomIn": "Powiększ",
+    "zoomLevel": "Poziom powiększenia",
+    "zoomOut": "Pomniejsz"
   },
   "colorPicker": {
     "ariaLabel": "Próbnik kolorów — {type}",
@@ -619,13 +619,13 @@
       "makeCasual": "Zmień na potoczny",
       "custom": "Własne"
     },
-    "altText": null,
-    "clearFormatting": null,
-    "comment": null,
-    "editLink": null,
-    "insertLink": null,
-    "openLink": null,
-    "removeLink": null
+    "altText": "Tekst alternatywny",
+    "clearFormatting": "Wyczyść formatowanie",
+    "comment": "Komentarz",
+    "editLink": "Edytuj link",
+    "insertLink": "Wstaw link",
+    "openLink": "Otwórz link",
+    "removeLink": "Usuń link"
   },
   "documentOutline": {
     "ariaLabel": "Konspekt dokumentu",
@@ -633,7 +633,7 @@
     "closeTitle": "Zamknij konspekt",
     "title": "Konspekt",
     "noHeadings": "Nie znaleziono nagłówków. Dodaj nagłówki do dokumentu, aby wyświetlić je tutaj.",
-    "untitled": null
+    "untitled": "(bez tytułu)"
   },
   "sidebar": {
     "ariaLabel": "Panel adnotacji"
@@ -705,7 +705,7 @@
       "gridTable4Accent5": "Tabela z siatką 4 — akcent 5",
       "gridTable4Accent6": "Tabela z siatką 4 — akcent 6"
     },
-    "selectTable": null
+    "selectTable": "Zaznacz całą tabelę"
   },
   "tableAdvanced": {
     "verticalAlignment": "Wyrównanie pionowe",
@@ -867,45 +867,46 @@
     "deleteImage": "Usuń obraz",
     "imageProperties": "Właściwości obrazu",
     "rotate": "Obróć",
-    "replaceImage": null
+    "replaceImage": "Zastąp obraz…"
   },
   "revisions": {
-    "cellDeleted": null,
-    "cellInserted": null,
-    "cellMerged": null,
-    "cellPropertiesChanged": null,
-    "paragraphMarkDeleted": null,
-    "paragraphMarkInserted": null,
-    "paragraphPropertiesChanged": null,
-    "rowDeleted": null,
-    "rowInserted": null,
-    "rowPropertiesChanged": null,
-    "tablePropertiesChanged": null,
-    "tableDeleted": null,
-    "tableInserted": null,
-    "paragraphMarkPropertiesChanged": null,
-    "runPropertiesChanged": null,
-    "sectionPropertiesChanged": null,
-    "tableGridChanged": null,
-    "tableExceptionsChanged": null,
-    "runBaselineApplied": null,
-    "runBoldAdded": null,
-    "runBoldRemoved": null,
-    "runColorChanged": null,
-    "runDefaultValue": null,
-    "runFontChanged": null,
-    "runFontSizeChanged": null,
-    "runHighlightChanged": null,
-    "runItalicAdded": null,
-    "runItalicRemoved": null,
-    "runStrikeAdded": null,
-    "runStrikeRemoved": null,
-    "runSubscriptApplied": null,
-    "runSuperscriptApplied": null,
-    "runUnderlineAdded": null,
-    "runUnderlineRemoved": null
+    "cellDeleted": "Usunięto komórkę",
+    "cellInserted": "Wstawiono komórkę",
+    "cellMerged": "Scalono komórki",
+    "cellPropertiesChanged": "Zmieniono właściwości komórki",
+    "paragraphMarkDeleted": "Usunięto znacznik akapitu",
+    "paragraphMarkInserted": "Wstawiono znacznik akapitu",
+    "paragraphPropertiesChanged": "Zmieniono właściwości akapitu",
+    "rowDeleted": "Usunięto wiersz",
+    "rowInserted": "Wstawiono wiersz",
+    "rowPropertiesChanged": "Zmieniono właściwości wiersza",
+    "tablePropertiesChanged": "Zmieniono właściwości tabeli",
+    "tableDeleted": "Usunięto tabelę",
+    "tableInserted": "Wstawiono tabelę",
+    "paragraphMarkPropertiesChanged": "Zmieniono właściwości znacznika akapitu",
+    "runPropertiesChanged": "Zmieniono formatowanie tekstu",
+    "sectionPropertiesChanged": "Zmieniono właściwości sekcji",
+    "tableGridChanged": "Zmieniono siatkę tabeli",
+    "tableExceptionsChanged": "Zmieniono wyjątki tabeli dla wiersza",
+    "runBaselineApplied": "Zastosowano normalną pozycję tekstu",
+    "runBoldAdded": "Dodano pogrubienie",
+    "runBoldRemoved": "Usunięto pogrubienie",
+    "runColorChanged": "Zmieniono kolor z {from} na {to}",
+    "runDefaultValue": "Domyślny",
+    "runFontChanged": "Zmieniono czcionkę z {from} na {to}",
+    "runFontSizeChanged": "Zmieniono rozmiar czcionki z {from} na {to}",
+    "runHighlightChanged": "Zmieniono wyróżnienie z {from} na {to}",
+    "runItalicAdded": "Dodano kursywę",
+    "runItalicRemoved": "Usunięto kursywę",
+    "runStrikeAdded": "Dodano przekreślenie",
+    "runStrikeRemoved": "Usunięto przekreślenie",
+    "runSubscriptApplied": "Zastosowano indeks dolny",
+    "runSuperscriptApplied": "Zastosowano indeks górny",
+    "runUnderlineAdded": "Dodano podkreślenie",
+    "runUnderlineRemoved": "Usunięto podkreślenie",
+    "numberingChange": null
   },
   "contentControls": {
-    "noOptions": null
+    "noOptions": "Brak opcji"
   }
 }

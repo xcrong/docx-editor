@@ -150,8 +150,10 @@ export function renderParagraphFragment(
   // carries the pilcrow (the mark belongs to the terminating glyph). Other
   // fragments still get the margin change bar via the class so split
   // paragraphs are visually flagged on every page.
-  const pPrIns = block.attrs?.pPrIns;
-  const pPrDel = block.attrs?.pPrDel;
+  // The move pair paints the same cues — a moved-away pilcrow reads as
+  // deleted, a moved-to pilcrow as inserted.
+  const pPrIns = block.attrs?.pPrIns ?? block.attrs?.pPrMoveTo;
+  const pPrDel = block.attrs?.pPrDel ?? block.attrs?.pPrMoveFrom;
   if (pPrIns || pPrDel) {
     const rev = pPrIns ?? pPrDel!;
     fragmentEl.classList.add('layout-revision-pmark');

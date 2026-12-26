@@ -43,16 +43,16 @@
     "help": "सहायता",
     "reportIssue": "समस्या की रिपोर्ट करें",
     "watermark": "वॉटरमार्क",
-    "break": null,
-    "sectionBreakContinuous": null,
-    "sectionBreakNextPage": null,
-    "reviewAccept": null,
-    "reviewAcceptAll": null,
-    "reviewGroup": null,
-    "reviewNext": null,
-    "reviewPrevious": null,
-    "reviewReject": null,
-    "reviewRejectAll": null
+    "break": "ब्रेक",
+    "sectionBreakContinuous": "अनुभाग ब्रेक (निरंतर)",
+    "sectionBreakNextPage": "अनुभाग ब्रेक (अगले पेज पर)",
+    "reviewAccept": "बदलाव स्वीकार करें",
+    "reviewAcceptAll": "सभी बदलाव स्वीकार करें",
+    "reviewGroup": "बदलाव ट्रैक करें",
+    "reviewNext": "अगला बदलाव",
+    "reviewPrevious": "पिछला बदलाव",
+    "reviewReject": "बदलाव अस्वीकार करें",
+    "reviewRejectAll": "सभी बदलाव अस्वीकार करें"
   },
   "formattingBar": {
     "groups": {
@@ -89,8 +89,8 @@
     "imageProperties": "चित्र की विशेषताएँ",
     "imagePropertiesShortcut": "चित्र की विशेषताएँ (ऑल्ट टेक्स्ट, बॉर्डर)...",
     "clearFormatting": "प्रारूपण साफ करें",
-    "commentsAndChanges": null,
-    "moreItems": null
+    "commentsAndChanges": "टिप्पणियाँ और बदलाव",
+    "moreItems": "{count, plural, one {# और आइटम} other {# और आइटम}}"
   },
   "alignment": {
     "alignLeft": "बाएं संरेखित करें",
@@ -116,7 +116,7 @@
     "double": "दुगुना",
     "lineSpacingTitle": "लाइन स्पेसिंग: {label}",
     "paragraphSpacing": "पैराग्राफ स्पेसिंग",
-    "label": null
+    "label": "लाइन स्पेसिंग"
   },
   "styles": {
     "selectAriaLabel": "पैराग्राफ शैली चुनें",
@@ -132,8 +132,8 @@
     "sansSerif": "Sans Serif",
     "serif": "Serif",
     "monospace": "Monospace",
-    "other": null,
-    "documentFonts": null
+    "other": "अन्य",
+    "documentFonts": "दस्तावेज़ के फ़ॉन्ट"
   },
   "fontSize": {
     "decrease": "फ़ॉन्ट आकार घटाएं",
@@ -143,9 +143,9 @@
   },
   "zoom": {
     "ariaLabel": "ज़ूम: {label}",
-    "zoomIn": null,
-    "zoomLevel": null,
-    "zoomOut": null
+    "zoomIn": "ज़ूम इन",
+    "zoomLevel": "ज़ूम स्तर",
+    "zoomOut": "ज़ूम आउट"
   },
   "colorPicker": {
     "ariaLabel": "{type} रंग पिकर",
@@ -619,13 +619,13 @@
       "makeCasual": "अनौपचारिक बनाएं",
       "custom": "कस्टम"
     },
-    "altText": null,
-    "clearFormatting": null,
-    "comment": null,
-    "editLink": null,
-    "insertLink": null,
-    "openLink": null,
-    "removeLink": null
+    "altText": "वैकल्पिक टेक्स्ट",
+    "clearFormatting": "प्रारूपण साफ करें",
+    "comment": "टिप्पणी",
+    "editLink": "लिंक संपादित करें",
+    "insertLink": "लिंक डालें",
+    "openLink": "लिंक खोलें",
+    "removeLink": "लिंक हटाएं"
   },
   "documentOutline": {
     "ariaLabel": "दस्तावेज़ की रूपरेखा",
@@ -633,7 +633,7 @@
     "closeTitle": "रूपरेखा बंद करें",
     "title": "रूपरेखा",
     "noHeadings": "कोई शीर्षक नहीं मिला। उन्हें यहाँ देखने के लिए अपने दस्तावेज़ में शीर्षक जोड़ें।",
-    "untitled": null
+    "untitled": "(बिना शीर्षक)"
   },
   "sidebar": {
     "ariaLabel": "टिप्पणी साइडबार"
@@ -708,7 +708,7 @@
       "gridTable4Accent5": "ग्रिड तालिका 4 एक्सेंट 5",
       "gridTable4Accent6": "ग्रिड तालिका 4 एक्सेंट 6"
     },
-    "selectTable": null
+    "selectTable": "पूरी तालिका चुनें"
   },
   "tableAdvanced": {
     "verticalAlignment": "लंबवत संरेखण",
@@ -827,7 +827,7 @@
     "rotate": "घुमाएं",
     "imageProperties": "चित्र की विशेषताएँ",
     "deleteImage": "चित्र हटाएं",
-    "replaceImage": null
+    "replaceImage": "चित्र बदलें…"
   },
   "ruler": {
     "horizontal": "क्षैतिज रूलर",
@@ -870,42 +870,43 @@
     }
   },
   "revisions": {
-    "cellDeleted": null,
-    "cellInserted": null,
-    "cellMerged": null,
-    "cellPropertiesChanged": null,
-    "paragraphMarkDeleted": null,
-    "paragraphMarkInserted": null,
-    "paragraphPropertiesChanged": null,
-    "rowDeleted": null,
-    "rowInserted": null,
-    "rowPropertiesChanged": null,
-    "tablePropertiesChanged": null,
-    "tableDeleted": null,
-    "tableInserted": null,
-    "paragraphMarkPropertiesChanged": null,
-    "runPropertiesChanged": null,
-    "sectionPropertiesChanged": null,
-    "tableGridChanged": null,
-    "tableExceptionsChanged": null,
-    "runBaselineApplied": null,
-    "runBoldAdded": null,
-    "runBoldRemoved": null,
-    "runColorChanged": null,
-    "runDefaultValue": null,
-    "runFontChanged": null,
-    "runFontSizeChanged": null,
-    "runHighlightChanged": null,
-    "runItalicAdded": null,
-    "runItalicRemoved": null,
-    "runStrikeAdded": null,
-    "runStrikeRemoved": null,
-    "runSubscriptApplied": null,
-    "runSuperscriptApplied": null,
-    "runUnderlineAdded": null,
-    "runUnderlineRemoved": null
+    "cellDeleted": "सेल हटाया गया",
+    "cellInserted": "सेल डाला गया",
+    "cellMerged": "सेल मर्ज किए गए",
+    "cellPropertiesChanged": "सेल की विशेषताएँ बदलीं",
+    "paragraphMarkDeleted": "पैराग्राफ ब्रेक हटाया गया",
+    "paragraphMarkInserted": "पैराग्राफ ब्रेक डाला गया",
+    "paragraphPropertiesChanged": "पैराग्राफ की विशेषताएँ बदलीं",
+    "rowDeleted": "पंक्ति हटाई गई",
+    "rowInserted": "पंक्ति डाली गई",
+    "rowPropertiesChanged": "पंक्ति की विशेषताएँ बदलीं",
+    "tablePropertiesChanged": "तालिका की विशेषताएँ बदलीं",
+    "tableDeleted": "तालिका हटाई गई",
+    "tableInserted": "तालिका डाली गई",
+    "paragraphMarkPropertiesChanged": "पैराग्राफ मार्क की विशेषताएँ बदलीं",
+    "runPropertiesChanged": "रन की विशेषताएँ बदलीं",
+    "sectionPropertiesChanged": "अनुभाग की विशेषताएँ बदलीं",
+    "tableGridChanged": "तालिका ग्रिड बदला",
+    "tableExceptionsChanged": "पंक्ति के लिए तालिका अपवाद बदले",
+    "runBaselineApplied": "बेसलाइन लागू",
+    "runBoldAdded": "बोल्ड जोड़ा गया",
+    "runBoldRemoved": "बोल्ड हटाया गया",
+    "runColorChanged": "रंग {from} से {to} में बदला",
+    "runDefaultValue": "डिफ़ॉल्ट",
+    "runFontChanged": "फ़ॉन्ट {from} से {to} में बदला",
+    "runFontSizeChanged": "फ़ॉन्ट आकार {from} से {to} में बदला",
+    "runHighlightChanged": "हाइलाइट {from} से {to} में बदला",
+    "runItalicAdded": "इटैलिक जोड़ा गया",
+    "runItalicRemoved": "इटैलिक हटाया गया",
+    "runStrikeAdded": "बीच से काटना जोड़ा गया",
+    "runStrikeRemoved": "बीच से काटना हटाया गया",
+    "runSubscriptApplied": "सबस्क्रिप्ट लागू",
+    "runSuperscriptApplied": "सुपरस्क्रिप्ट लागू",
+    "runUnderlineAdded": "रेखांकन जोड़ा गया",
+    "runUnderlineRemoved": "रेखांकन हटाया गया",
+    "numberingChange": null
   },
   "contentControls": {
-    "noOptions": null
+    "noOptions": "कोई विकल्प नहीं"
   }
 }

@@ -43,16 +43,16 @@
     "help": "Aide",
     "reportIssue": "Signaler un bug",
     "watermark": "Filigrane",
-    "break": null,
-    "sectionBreakContinuous": null,
-    "sectionBreakNextPage": null,
-    "reviewAccept": null,
-    "reviewAcceptAll": null,
-    "reviewGroup": null,
-    "reviewNext": null,
-    "reviewPrevious": null,
-    "reviewReject": null,
-    "reviewRejectAll": null
+    "break": "Saut",
+    "sectionBreakContinuous": "Saut de section (continu)",
+    "sectionBreakNextPage": "Saut de section (page suivante)",
+    "reviewAccept": "Accepter la modification",
+    "reviewAcceptAll": "Accepter toutes les modifications",
+    "reviewGroup": "Suivi des modifications",
+    "reviewNext": "Modification suivante",
+    "reviewPrevious": "Modification précédente",
+    "reviewReject": "Refuser la modification",
+    "reviewRejectAll": "Refuser toutes les modifications"
   },
   "formattingBar": {
     "groups": {
@@ -89,8 +89,8 @@
     "imageProperties": "Propriétés de l'image",
     "imagePropertiesShortcut": "Propriétés de l'image... (description, bordure)",
     "clearFormatting": "Effacer la mise en forme",
-    "commentsAndChanges": null,
-    "moreItems": null
+    "commentsAndChanges": "Commentaires et modifications",
+    "moreItems": "{count, plural, one {# élément supplémentaire} other {# éléments supplémentaires}}"
   },
   "alignment": {
     "alignLeft": "Aligner à gauche",
@@ -116,7 +116,7 @@
     "double": "Double",
     "lineSpacingTitle": "Interligne : {label}",
     "paragraphSpacing": "Espacement des paragraphes",
-    "label": null
+    "label": "Interligne"
   },
   "styles": {
     "selectAriaLabel": "Sélectionner le type de paragraphe",
@@ -132,8 +132,8 @@
     "sansSerif": "Sans Serif",
     "serif": "Serif",
     "monospace": "Monospace",
-    "other": null,
-    "documentFonts": null
+    "other": "Autre",
+    "documentFonts": "Polices du document"
   },
   "fontSize": {
     "decrease": "Diminuer la taille de la police",
@@ -143,9 +143,9 @@
   },
   "zoom": {
     "ariaLabel": "Zoom : {label}",
-    "zoomIn": null,
-    "zoomLevel": null,
-    "zoomOut": null
+    "zoomIn": "Zoom avant",
+    "zoomLevel": "Niveau de zoom",
+    "zoomOut": "Zoom arrière"
   },
   "colorPicker": {
     "ariaLabel": "Choisir la couleur {type}",
@@ -619,13 +619,13 @@
       "makeCasual": "Rendre informel",
       "custom": "Personnalisé"
     },
-    "altText": null,
-    "clearFormatting": null,
-    "comment": null,
-    "editLink": null,
-    "insertLink": null,
-    "openLink": null,
-    "removeLink": null
+    "altText": "Texte alternatif",
+    "clearFormatting": "Effacer la mise en forme",
+    "comment": "Commenter",
+    "editLink": "Modifier le lien",
+    "insertLink": "Insérer un lien",
+    "openLink": "Ouvrir le lien",
+    "removeLink": "Supprimer le lien"
   },
   "documentOutline": {
     "ariaLabel": "Plan du document",
@@ -633,7 +633,7 @@
     "closeTitle": "Fermer le plan",
     "title": "Plan",
     "noHeadings": "Aucun titre trouvé. Ajoutez des titres à votre document pour les voir apparaître ici.",
-    "untitled": null
+    "untitled": "(sans titre)"
   },
   "sidebar": {
     "ariaLabel": "Barre latérale des annotations"
@@ -708,7 +708,7 @@
       "gridTable4Accent5": "Grille de tableau 4 Accent 5",
       "gridTable4Accent6": "Grille de tableau 4 Accent 6"
     },
-    "selectTable": null
+    "selectTable": "Sélectionner tout le tableau"
   },
   "tableAdvanced": {
     "verticalAlignment": "Alignement vertical",
@@ -827,7 +827,7 @@
     "rotate": "Faire pivoter",
     "imageProperties": "Propriétés de l'image",
     "deleteImage": "Supprimer l'image",
-    "replaceImage": null
+    "replaceImage": "Remplacer l'image…"
   },
   "ruler": {
     "horizontal": "Règle horizontale",
@@ -870,42 +870,43 @@
     }
   },
   "revisions": {
-    "cellDeleted": null,
-    "cellInserted": null,
-    "cellMerged": null,
-    "cellPropertiesChanged": null,
-    "paragraphMarkDeleted": null,
-    "paragraphMarkInserted": null,
-    "paragraphPropertiesChanged": null,
-    "rowDeleted": null,
-    "rowInserted": null,
-    "rowPropertiesChanged": null,
-    "tableDeleted": null,
-    "tableInserted": null,
-    "tablePropertiesChanged": null,
-    "paragraphMarkPropertiesChanged": null,
-    "runPropertiesChanged": null,
-    "sectionPropertiesChanged": null,
-    "tableGridChanged": null,
-    "tableExceptionsChanged": null,
-    "runBaselineApplied": null,
-    "runBoldAdded": null,
-    "runBoldRemoved": null,
-    "runColorChanged": null,
-    "runDefaultValue": null,
-    "runFontChanged": null,
-    "runFontSizeChanged": null,
-    "runHighlightChanged": null,
-    "runItalicAdded": null,
-    "runItalicRemoved": null,
-    "runStrikeAdded": null,
-    "runStrikeRemoved": null,
-    "runSubscriptApplied": null,
-    "runSuperscriptApplied": null,
-    "runUnderlineAdded": null,
-    "runUnderlineRemoved": null
+    "cellDeleted": "Cellule supprimée",
+    "cellInserted": "Cellule insérée",
+    "cellMerged": "Cellules fusionnées",
+    "cellPropertiesChanged": "Propriétés de la cellule modifiées",
+    "paragraphMarkDeleted": "Marque de paragraphe supprimée",
+    "paragraphMarkInserted": "Marque de paragraphe insérée",
+    "paragraphPropertiesChanged": "Propriétés du paragraphe modifiées",
+    "rowDeleted": "Ligne supprimée",
+    "rowInserted": "Ligne insérée",
+    "rowPropertiesChanged": "Propriétés de la ligne modifiées",
+    "tableDeleted": "Tableau supprimé",
+    "tableInserted": "Tableau inséré",
+    "tablePropertiesChanged": "Propriétés du tableau modifiées",
+    "paragraphMarkPropertiesChanged": "Propriétés de la marque de paragraphe modifiées",
+    "runPropertiesChanged": "Propriétés de la portion de texte modifiées",
+    "sectionPropertiesChanged": "Propriétés de la section modifiées",
+    "tableGridChanged": "Grille du tableau modifiée",
+    "tableExceptionsChanged": "Exceptions du tableau modifiées pour la ligne",
+    "runBaselineApplied": "Ligne de base appliquée",
+    "runBoldAdded": "Gras ajouté",
+    "runBoldRemoved": "Gras supprimé",
+    "runColorChanged": "Couleur modifiée de {from} à {to}",
+    "runDefaultValue": "Par défaut",
+    "runFontChanged": "Police modifiée de {from} à {to}",
+    "runFontSizeChanged": "Taille de police modifiée de {from} à {to}",
+    "runHighlightChanged": "Surbrillance modifiée de {from} à {to}",
+    "runItalicAdded": "Italique ajouté",
+    "runItalicRemoved": "Italique supprimé",
+    "runStrikeAdded": "Barré ajouté",
+    "runStrikeRemoved": "Barré supprimé",
+    "runSubscriptApplied": "Indice appliqué",
+    "runSuperscriptApplied": "Exposant appliqué",
+    "runUnderlineAdded": "Souligné ajouté",
+    "runUnderlineRemoved": "Souligné supprimé",
+    "numberingChange": null
   },
   "contentControls": {
-    "noOptions": null
+    "noOptions": "Aucune option"
   }
 }

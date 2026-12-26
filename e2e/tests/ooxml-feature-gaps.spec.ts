@@ -72,6 +72,15 @@ test.describe('OOXML feature gaps', () => {
     await expect(img).toHaveCount(1);
   });
 
+  test('decodable baseline TIFF transcodes to PNG and renders', async ({ page }) => {
+    await editor.goto();
+    await editor.waitForReady();
+    await editor.loadDocxFile('fixtures/tiff-decodable.docx');
+    const img = page.locator('.layout-page-content img[src^="data:image/png"]').first();
+    await expect(img).toBeVisible({ timeout: 15000 });
+    expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  });
+
   test('typing "10.5" in the font-size box applies 10.5pt (21 half-points)', async ({ page }) => {
     await editor.gotoEmpty();
     await editor.waitForReady();

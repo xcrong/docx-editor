@@ -122,6 +122,8 @@ describe('package.json exports map', () => {
       './utils/findReplace',
       './utils/findVerticalScrollParent',
       './utils/fontOptions',
+      './utils/fontPickerValue',
+      './utils/cn',
       './utils/stylePreview',
       './utils/headingCollector',
       './utils/highlightColors',

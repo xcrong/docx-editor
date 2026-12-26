@@ -292,7 +292,7 @@ import { toAgentMessages } from '@xcrong/docx-editor-agents/ai-sdk/vue';
 const { executeToolCall, toolSchemas } = useAgentBridge({ editorRef, author: 'Assistant' });
 ```
 
-Differences from React, as of 1.4: the `agentPanel` prop on `<DocxEditor>` is React-only, so in Vue you mount the `AgentPanel` component next to the editor yourself; and `useAgentBridge` exposes `executeToolCall` plus `toolSchemas` without the `include`/`exclude` filtering of `useDocxAgentTools` (filter `toolSchemas` before sending them to your route, and guard tool names in your own dispatch).
+Differences from React: `useAgentBridge` exposes `executeToolCall` plus `toolSchemas` without the `include`/`exclude` filtering of `useDocxAgentTools` (filter `toolSchemas` before sending them to your route, and guard tool names in your own dispatch). `<DocxEditor>` accepts the same `:agent-panel` prop as React, or you can mount the `AgentPanel` component next to the editor yourself.
 
 ## Next steps
 

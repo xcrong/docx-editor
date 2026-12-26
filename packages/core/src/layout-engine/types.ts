@@ -379,16 +379,22 @@ export type ParagraphAttrs = {
   /**
    * Tracked-change marker on the paragraph mark itself
    * (`<w:pPr><w:rPr><w:ins/>`). The painter renders a pilcrow and margin
-   * change bar; the cache key includes presence so two paragraphs with
-   * different revisions don't share a measurement.
+   * change bar. Paint-only: it never affects measured geometry, so the
+   * measurement cache key ignores it; the page fingerprint tracks it instead.
    */
   pPrIns?: import('../types/content/trackedChange').RevisionInfo | null;
   /** Tracked-change marker on the paragraph mark (`<w:pPr><w:rPr><w:del/>`). */
   pPrDel?: import('../types/content/trackedChange').RevisionInfo | null;
+  /** Paragraph-mark move-from (`w:pPr/w:rPr/w:moveFrom`) — deletion-like cue. */
+  pPrMoveFrom?: import('../types/content/trackedChange').RevisionInfo | null;
+  /** Paragraph-mark move-to (`w:pPr/w:rPr/w:moveTo`) — insertion-like cue. */
+  pPrMoveTo?: import('../types/content/trackedChange').RevisionInfo | null;
+  /** Tracked list assignment marker (`<w:pPr><w:numPr><w:ins/>`, CT_NumPr); numbering stays in `numPr`. */
+  numPrIns?: import('../types/content/trackedChange').RevisionInfo | null;
   /**
    * Paragraph property changes (`<w:pPrChange>`). Carried from the PM
-   * paragraph node so the painter can render the margin change bar and the
-   * measurement cache can discriminate. Same array reference (no copy).
+   * paragraph node so the painter can render the margin change bar. Same
+   * array reference (no copy); geometry-neutral, so the cache key ignores it.
    */
   pPrChange?: ParagraphPropertyChange[] | null;
   /**
@@ -405,7 +411,7 @@ export type ParagraphAttrs = {
   /**
    * Any run in this paragraph carries a `revision_change` mark (run-level
    * `w:rPrChange`; the mark type lands in Phase 3). Forward-compatible
-   * presence flag for the painter and the measurement cache key.
+   * presence flag for the painter; geometry-neutral (not in the cache key).
    */
   hasRevisionChange?: boolean;
 };

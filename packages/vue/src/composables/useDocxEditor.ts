@@ -6,6 +6,7 @@
  */
 
 import {
+  computed,
   ref,
   onBeforeUnmount,
   shallowRef,
@@ -69,6 +70,9 @@ import type {
 } from '@xcrong/docx-editor-core/layout-engine/types';
 import { enclosingSdtGroupIds, applySdtFocus } from '@xcrong/docx-editor-core/layout-painter';
 import { suggestingCommandFactories } from './suggestingCommands';
+import { notifyRenderedDomContextReady } from './renderedDomContextReady';
+import { createRenderedDomContext } from '@xcrong/docx-editor-core/plugin-api/RenderedDomContext';
+import type { RenderedDomContext } from '@xcrong/docx-editor-core/plugin-api';
 import type { Document, HeaderFooter } from '@xcrong/docx-editor-core/types/document';
 import type { LayoutSelectionGate } from '@xcrong/docx-editor-core/prosemirror';
 
@@ -185,6 +189,13 @@ export interface UseDocxEditorOptions {
   onError?: (error: Error) => void;
   /** Callback on selection change */
   onSelectionUpdate?: () => void;
+  /**
+   * Getter for the host's `onRenderedDomContextReady` callback. Read at paint
+   * time so a swapped callback is honored without re-creating the composable,
+   * and so no context is built while nobody is listening (React guards its
+   * `onPainted` hook the same way).
+   */
+  getOnRenderedDomContextReady?: () => ((context: RenderedDomContext) => void) | undefined;
   /** External ProseMirror plugins supplied by the host app. */
   externalPlugins?: Plugin[];
   /** Coordinates layout updates with visible selection/decoration overlays. */
@@ -209,6 +220,13 @@ export interface UseDocxEditorReturn {
   isReady: Ref<boolean>;
   /** Last parse error message, or null if the most recent load succeeded. */
   parseError: Ref<string | null>;
+  /**
+   * True once a document has been loaded (and until teardown). The gate for
+   * the empty/placeholder state — mirrors React's `!history.state` check.
+   */
+  hasDocument: Ref<boolean>;
+  /** True while a document-buffer load is in flight. */
+  isLoading: Ref<boolean>;
   /**
    * Fonts the loaded document references that the browser can render (embedded
    * faces + system-resolved), for the picker's "Document fonts" group.
@@ -288,6 +306,7 @@ export function useDocxEditor(options: UseDocxEditorOptions): UseDocxEditorRetur
     onChange,
     onError,
     onSelectionUpdate,
+    getOnRenderedDomContextReady,
     externalPlugins = [],
     syncCoordinator,
     editorMode,
@@ -300,6 +319,11 @@ export function useDocxEditor(options: UseDocxEditorOptions): UseDocxEditorRetur
   const editorState = shallowRef<EditorState | null>(null);
   const isReady = ref(false);
   const parseError = ref<string | null>(null);
+  const hasDocument = computed(() => document.value !== null);
+  // Counter, not a boolean: a superseded load settling must not clear the
+  // loading flag while the newer one is still parsing.
+  const pendingLoads = ref(0);
+  const isLoading = computed(() => pendingLoads.value > 0);
   /**
    * Fonts the loaded document references that the browser can render (embedded
    * faces + system-resolved), for the picker's "Document fonts" group. Mirrors
@@ -416,6 +440,18 @@ export function useDocxEditor(options: UseDocxEditorOptions): UseDocxEditorRetur
       if (!container) return false;
       applyScrollRestore(pending, container, container);
       return true;
+    },
+    // Mirrors React's `onPainted` hook in
+    // `react/components/DocxEditor/hooks/useLayoutPipeline.ts`: the engine calls
+    // this right after `renderPages`, so the painted pages the context measures
+    // already exist.
+    onPainted: () => {
+      notifyRenderedDomContextReady(
+        getOnRenderedDomContextReady?.(),
+        pagesContainer.value,
+        getZoom?.() ?? 1,
+        createRenderedDomContext
+      );
     },
     onError: (error) => {
       console.error('[useDocxEditor] Layout pipeline error:', error);
@@ -722,6 +758,7 @@ export function useDocxEditor(options: UseDocxEditorOptions): UseDocxEditorRetur
   async function loadBuffer(buffer: ArrayBuffer | Uint8Array | Blob | File) {
     parseError.value = null;
     isReady.value = false;
+    pendingLoads.value++;
 
     try {
       const doc = await engine.load(buffer);
@@ -739,6 +776,8 @@ export function useDocxEditor(options: UseDocxEditorOptions): UseDocxEditorRetur
       const error = err instanceof Error ? err : new Error(String(err));
       parseError.value = error.message;
       onError?.(error);
+    } finally {
+      pendingLoads.value--;
     }
   }
 
@@ -813,6 +852,8 @@ export function useDocxEditor(options: UseDocxEditorOptions): UseDocxEditorRetur
     editorState,
     isReady,
     parseError,
+    hasDocument,
+    isLoading,
     documentFonts,
     layout,
     engineAnchorPositions,

@@ -414,6 +414,17 @@ export const wordFeatures: WordFeature[] = [
     notes: 'Round-trip without loss; not rendered yet.',
   },
   {
+    id: 'images.tiff',
+    name: 'TIFF images',
+    category: 'images',
+    editing: 'none',
+    rendering: 'partial',
+    roundTrip: 'full',
+    tier: 'community',
+    notes:
+      'Baseline 8-bit TIFFs are transcoded to PNG at parse time for display; CCITT, 16-bit, and other variants fall back to the host mediaResolver.',
+  },
+  {
     id: 'images.tracked',
     name: 'Tracked image insert/delete',
     category: 'images',
@@ -560,7 +571,7 @@ export const wordFeatures: WordFeature[] = [
     roundTrip: 'full',
     tier: 'community',
     notes:
-      'Editable note bodies with auto-numbering; tracked changes work inside notes; note references inside tables paginate correctly. Endnote bodies render in a document-end sheet with reference/body cross-navigation (#89; sectEnd placement and endnotePr numFmt follow up).',
+      'Editable note bodies with auto-numbering; tracked changes work inside notes; note references inside tables paginate correctly. Endnote bodies render in a document-end sheet with reference/body cross-navigation (#89), honoring w:endnotePr w:numFmt (lowerRoman by default); sectEnd placement follows up.',
   },
   {
     id: 'layout.columns',
@@ -811,7 +822,8 @@ export const wordFeatures: WordFeature[] = [
     rendering: 'none',
     roundTrip: 'preserved',
     tier: 'community',
-    notes: 'customXml parts and w:dataBinding round-trip byte-stable; no binding evaluation.',
+    notes:
+      'customXml parts and w:dataBinding round-trip byte-stable; no binding evaluation. Tracked custom XML range markers (w:customXml*RangeStart/End) are preserved opaquely in body paragraphs.',
   },
   {
     id: 'structure.macros',

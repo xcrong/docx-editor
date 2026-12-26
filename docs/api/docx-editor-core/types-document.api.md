@@ -18,11 +18,14 @@ export interface AbstractNumbering {
 export type BlockContent = Paragraph | Table | BlockSdt;
 
 // @public
+export type BlockMarker = BookmarkStart | BookmarkEnd | CustomXmlStart | CustomXmlEnd;
+
+// @public
 export interface BlockSdt {
     content: BlockContent[];
-    leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    leadingBlockMarkers?: BlockMarker[];
     properties: SdtProperties;
-    trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    trailingBlockMarkers?: BlockMarker[];
     // (undocumented)
     type: 'blockSdt';
 }
@@ -155,6 +158,35 @@ export interface ConditionalFormatStyle {
     oddVBand?: boolean;
     seCell?: boolean;
     swCell?: boolean;
+}
+
+// @public
+export interface CustomXmlEnd {
+    // (undocumented)
+    type: 'customXmlEnd';
+}
+
+// @public
+export interface CustomXmlRangeEnd {
+    id: number;
+    // (undocumented)
+    type: `customXml${CustomXmlRangeKind}RangeEnd`;
+}
+
+// @public
+export interface CustomXmlRangeStart {
+    author: string;
+    date?: string;
+    id: number;
+    // (undocumented)
+    type: `customXml${CustomXmlRangeKind}RangeStart`;
+}
+
+// @public
+export interface CustomXmlStart {
+    attributes?: Record<string, string>;
+    // (undocumented)
+    type: 'customXmlStart';
 }
 
 // @public
@@ -689,17 +721,20 @@ export type PageOrientation = 'portrait' | 'landscape';
 export interface Paragraph {
     content: ParagraphContent[];
     formatting?: ParagraphFormatting;
-    leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    leadingBlockMarkers?: BlockMarker[];
     listRendering?: ListRendering;
+    numPrIns?: TrackedChangeInfo;
     paraId?: string;
     paraRPrChange?: ParagraphMarkPropertyChange[];
     pPrDel?: TrackedChangeInfo;
     pPrIns?: TrackedChangeInfo;
+    pPrMoveFrom?: TrackedChangeInfo;
+    pPrMoveTo?: TrackedChangeInfo;
     propertyChanges?: ParagraphPropertyChange[];
     renderedPageBreakBefore?: boolean;
     sectionProperties?: SectionProperties;
     textId?: string;
-    trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    trailingBlockMarkers?: BlockMarker[];
     // (undocumented)
     type: 'paragraph';
 }
@@ -708,7 +743,7 @@ export interface Paragraph {
 export type ParagraphAlignment = 'left' | 'center' | 'right' | 'both' | 'distribute' | 'mediumKashida' | 'highKashida' | 'lowKashida' | 'thaiDistribute';
 
 // @public
-export type ParagraphContent = Run | Hyperlink | BookmarkStart | BookmarkEnd | SimpleField | ComplexField | InlineSdt | CommentRangeStart | CommentRangeEnd | Insertion | Deletion | MoveFrom | MoveTo | MoveFromRangeStart | MoveFromRangeEnd | MoveToRangeStart | MoveToRangeEnd | MathEquation;
+export type ParagraphContent = Run | Hyperlink | BookmarkStart | BookmarkEnd | SimpleField | ComplexField | InlineSdt | CommentRangeStart | CommentRangeEnd | Insertion | Deletion | MoveFrom | MoveTo | MoveFromRangeStart | MoveFromRangeEnd | MoveToRangeStart | MoveToRangeEnd | CustomXmlRangeStart | CustomXmlRangeEnd | MathEquation;
 
 // @public
 export interface ParagraphFormatting {
@@ -1126,10 +1161,10 @@ export interface Table {
     columnWidths?: number[];
     formatting?: TableFormatting;
     gridChange?: TableGridChange;
-    leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    leadingBlockMarkers?: BlockMarker[];
     propertyChanges?: TablePropertyChange[];
     rows: TableRow[];
-    trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    trailingBlockMarkers?: BlockMarker[];
     // (undocumented)
     type: 'table';
 }

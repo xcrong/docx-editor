@@ -29,6 +29,7 @@ import type {
   Document,
   Endnote,
   Footnote,
+  NumberFormat,
   Style,
   StyleDefinitions,
   Theme,
@@ -37,6 +38,7 @@ import type { FootnoteRenderItem } from '../layout-painter';
 import { footnoteToProseDoc } from '../prosemirror/conversion/toProseDoc';
 import { toFlowBlocks } from './toFlowBlocks';
 import { getEndnoteText, getFootnoteText } from '../docx/footnoteParser';
+import { formatNumber } from '../docx/numberingParser';
 
 /** Separator line height + vertical padding in pixels. */
 export const FOOTNOTE_SEPARATOR_HEIGHT = 12;
@@ -202,6 +204,41 @@ function resolveFootnoteFontSizePt(styles?: StyleDefinitions | null): number {
  */
 function resolveEndnoteFontSizePt(styles?: StyleDefinitions | null): number {
   return resolveNoteFontSizePt(styles, ENDNOTE_STYLE_IDS, ENDNOTE_STYLE_NAMES);
+}
+
+/**
+ * OOXML default number format for endnote display numbers: ECMA-376 §17.11.3
+ * `w:endnotePr` defaults `w:numFmt` to `lowerRoman` (footnotes default to
+ * `decimal`, §17.11.20 — the two must not be conflated).
+ */
+export const ENDNOTE_DEFAULT_NUMBER_FORMAT: NumberFormat = 'lowerRoman';
+
+/**
+ * Number-format default per note kind — the fallback when the document has
+ * no explicit `w:FootnotePr`/`w:EndnotePr` `w:numFmt`.
+ */
+function defaultNumberFormatFor(noteKind: 'footnote' | 'endnote'): NumberFormat {
+  return noteKind === 'endnote' ? ENDNOTE_DEFAULT_NUMBER_FORMAT : 'decimal';
+}
+
+/**
+ * Resolve the endnote display-number format from the document's section
+ * properties (`w:endnotePr w:numFmt`), defaulting to
+ * {@link ENDNOTE_DEFAULT_NUMBER_FORMAT}. `finalSectionProperties` is the
+ * section the document-end endnote sheet belongs to; an earlier section's
+ * `w:endnotePr` is the fallback when the final `w:sectPr` carries none
+ * (Word requires the value to be identical doc-wide anyway).
+ *
+ * Lives in core so the content conversion and the render-item payload read
+ * the format through one policy.
+ */
+export function resolveEndnoteNumberFormat(doc: Document | null | undefined): NumberFormat {
+  const body = doc?.package?.document;
+  return (
+    body?.finalSectionProperties?.endnotePr?.numFmt ??
+    body?.sections?.find((s) => s.properties?.endnotePr?.numFmt)?.properties?.endnotePr?.numFmt ??
+    ENDNOTE_DEFAULT_NUMBER_FORMAT
+  );
 }
 
 /**
@@ -436,10 +473,12 @@ export function applyFootnotePresentation(
   blocks: FlowBlock[],
   displayNumber: number,
   styles?: StyleDefinitions | null,
-  noteKind: 'footnote' | 'endnote' = 'footnote'
+  noteKind: 'footnote' | 'endnote' = 'footnote',
+  numberFormat: NumberFormat = 'decimal'
 ): FlowBlock[] {
   const defaultFontSizePt =
     noteKind === 'endnote' ? resolveEndnoteFontSizePt(styles) : resolveFootnoteFontSizePt(styles);
+  const markerText = `${formatNumber(displayNumber, numberFormat)}  `;
   if (blocks.length === 0) {
     return [
       {
@@ -448,7 +487,7 @@ export function applyFootnotePresentation(
         runs: [
           {
             kind: 'text',
-            text: `${displayNumber}  `,
+            text: markerText,
             fontSize: defaultFontSizePt,
             superscript: true,
           },
@@ -489,7 +528,7 @@ export function applyFootnotePresentation(
     const firstTextRun = firstPara.runs.find((r) => r.kind === 'text') as TextRun | undefined;
     const numberRun: TextRun = {
       kind: 'text',
-      text: `${displayNumber}  `,
+      text: markerText,
       fontSize: defaultFontSizePt,
       superscript: true,
       ...(firstTextRun?.fontFamily ? { fontFamily: firstTextRun.fontFamily } : {}),
@@ -533,6 +572,13 @@ export type ConvertFootnoteOptions = {
    * `'footnote'`; `convertEndnoteToContent` passes `'endnote'`.
    */
   noteKind?: 'footnote' | 'endnote';
+  /**
+   * Number format for the synthetic display-number marker prepended to the
+   * note body — the section's `w:footnotePr` / `w:endnotePr` `w:numFmt`.
+   * Unset means the note-kind default: decimal for footnotes,
+   * {@link ENDNOTE_DEFAULT_NUMBER_FORMAT} for endnotes.
+   */
+  numberFormat?: NumberFormat;
 };
 
 /**
@@ -555,11 +601,13 @@ export function convertFootnoteToContent(
     defaultTabStopTwips: options.defaultTabStopTwips ?? null,
   });
   const rawBlocks = toFlowBlocks(pmDoc, { theme: options.theme ?? undefined });
+  const noteKind = options.noteKind ?? 'footnote';
   const blocks = applyFootnotePresentation(
     rawBlocks,
     displayNumber,
     options.styles ?? null,
-    options.noteKind ?? 'footnote'
+    noteKind,
+    options.numberFormat ?? defaultNumberFormatFor(noteKind)
   );
 
   const measures = options.measureBlocks(blocks, contentWidth);
@@ -633,9 +681,10 @@ export function buildFootnoteContentMap(
  * §17.11.4), so this reuses {@link convertFootnoteToContent} directly —
  * the `as unknown as Footnote` cast only bridges the nominal `type`
  * discriminant (`'endnote'` vs `'footnote'`), which the pipeline never
- * reads. Display numbers are decimal by first-appearance order, mirroring
- * footnotes; honoring `w:endnotePr w:numFmt` (Word defaults to lowerRoman)
- * is a follow-up.
+ * reads. Display numbers are assigned by first-appearance order and rendered
+ * per the section's `w:endnotePr w:numFmt` (defaults to `lowerRoman` per
+ * ECMA-376 §17.11.3) — pass it via `options.numberFormat`, or read it from
+ * the document with {@link resolveEndnoteNumberFormat}.
  */
 export function convertEndnoteToContent(
   endnote: Endnote,
@@ -696,6 +745,10 @@ export function buildEndnoteContentMap(
  * {@link buildFootnoteRenderItems} but returns a flat list — endnotes
  * belong to the document end (`docEnd`, the default), not to any page.
  *
+ * `displayNumber` carries the note's number in the section's
+ * `w:endnotePr w:numFmt` (default `lowerRoman`), matching the marker the
+ * content blocks were painted with.
+ *
  * Lives in core so React + Vue both call the same helper.
  */
 export function buildEndnoteRenderItems(
@@ -713,6 +766,7 @@ export function buildEndnoteRenderItems(
   }
 
   const seen = new Set<number>();
+  const numberFormat = resolveEndnoteNumberFormat(doc);
   for (const ref of endnoteRefs) {
     if (seen.has(ref.endnoteId)) continue;
     seen.add(ref.endnoteId);
@@ -721,7 +775,7 @@ export function buildEndnoteRenderItems(
     const content = endnoteContentMap.get(ref.endnoteId);
     const displayNum = content?.displayNumber ?? 0;
     result.push({
-      displayNumber: String(displayNum),
+      displayNumber: formatNumber(displayNum, numberFormat),
       text: getEndnoteText(en),
       content,
     });

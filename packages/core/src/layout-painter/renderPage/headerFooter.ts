@@ -14,6 +14,7 @@ import type {
   Measure,
   ParagraphBlock,
   ParagraphFragment,
+  Run,
   TableBlock,
   TableFragment,
   ImageFragment,
@@ -26,7 +27,10 @@ import { renderImageFragment } from '../renderImage';
 import { sanitizeHref } from '../../utils/sanitizeHref';
 import { renderTextBoxFragment } from '../renderTextBox';
 import { emuToPixels } from '../../utils/units';
-import { wrapsAroundText } from '../../docx/wrapTypes';
+import {
+  isHeaderFooterFloatImageRun,
+  isHeaderFooterInFlowBlock,
+} from '../../layout-bridge/headerFooterFlow';
 import type { RenderContext, RenderPageOptions } from '../renderPage';
 
 /**
@@ -214,6 +218,45 @@ export function resolveHeaderFooterFloatingTablePosition(
 }
 
 /**
+ * A paragraph image run the HF flow hands to the floating-image layer: it
+ * anchors to the page/margin, so it paints outside the HF band. Delegates to
+ * the shared predicate so measuring, visual bounds and painting agree.
+ */
+function isOutOfFlowImageRun(run: Run): boolean {
+  return isHeaderFooterFloatImageRun(run);
+}
+
+/**
+ * Whether header/footer content holds an object that paints outside the
+ * in-flow band: a floating text box, a floating table (`<w:tblpPr>`), an
+ * anchored block image, or an image run extracted to the floating-image layer.
+ * All of them anchor to the page/margin and can sit far below/above the band,
+ * so the band must not clip them (#103/#174 follow-up). Read from block/run
+ * data rather than the DOM so in-flow boxes and images keep the band clip.
+ */
+export function hasHeaderFooterOutOfFlowContent(content: HeaderFooterContent | undefined): boolean {
+  if (!content) return false;
+  return content.blocks.some((block) => {
+    switch (block.kind) {
+      case 'textBox':
+        return block.displayMode === 'float';
+      case 'table':
+        return !!block.floating;
+      case 'image':
+        return !!block.anchor?.isAnchored;
+      case 'paragraph':
+        return block.runs.some(isOutOfFlowImageRun);
+      case 'sectionBreak':
+      case 'pageBreak':
+      case 'columnBreak':
+        return false;
+      default:
+        return assertExhaustiveFlowBlock(block, 'hasHeaderFooterOutOfFlowContent');
+    }
+  });
+}
+
+/**
  * Render header or footer content
  */
 export function renderHeaderFooterContent(
@@ -269,17 +312,12 @@ export function renderHeaderFooterContent(
       // Track the Y position where this paragraph starts
       const paragraphStartY = cursorY;
 
-      // Extract floating images and filter them from runs. Gate on the same
-      // predicate the measurer uses (`position && (float || wrapsAroundText)`)
-      // so positioned inline/topAndBottom runs stay in-flow in both paths.
+      // Extract floating images and filter them from runs. Gate on the shared
+      // `isHeaderFooterFloatImageRun` (the measurer and the visual bounds use
+      // it too) so positioned inline/topAndBottom runs stay in-flow everywhere.
       const inlineRuns: typeof paragraphBlock.runs = [];
       for (const run of paragraphBlock.runs) {
-        if (
-          run.kind === 'image' &&
-          'position' in run &&
-          run.position &&
-          (run.displayMode === 'float' || wrapsAroundText(run.wrapType))
-        ) {
+        if (isHeaderFooterFloatImageRun(run)) {
           const imgRun = run as {
             kind: 'image';
             src: string;
@@ -393,15 +431,17 @@ export function renderHeaderFooterContent(
         const { left, top } = resolveHeaderFooterFloatingTablePosition(block.floating, layout);
         fragEl.style.top = `${top}px`;
         fragEl.style.left = `${left}px`;
-        containerEl.appendChild(fragEl);
-        // Floating tables do NOT advance cursorY — surrounding HF blocks
-        // flow as if the table weren't there. Word renders text behind
-        // floating tables when no wrap behavior is requested; we match.
       } else {
         // Inline placement: top/left stack within the HF container at cursorY.
         fragEl.style.top = `${cursorY}px`;
         fragEl.style.left = '0';
-        containerEl.appendChild(fragEl);
+      }
+      containerEl.appendChild(fragEl);
+      // Floating tables do NOT advance cursorY — surrounding HF blocks flow as
+      // if the table weren't there (Word renders text behind floating tables
+      // when no wrap behavior is requested). Shared predicate with the flow
+      // height + visual bounds so the band matches the painted content.
+      if (isHeaderFooterInFlowBlock(block)) {
         cursorY += measure.totalHeight;
       }
     } else if (block.kind === 'image') {
@@ -429,7 +469,7 @@ export function renderHeaderFooterContent(
       fragEl.style.top = `${cursorY}px`;
       fragEl.style.left = '0';
       containerEl.appendChild(fragEl);
-      if (!block.anchor?.isAnchored) {
+      if (isHeaderFooterInFlowBlock(block)) {
         cursorY += measure.height;
       }
     } else if (block.kind === 'textBox') {
@@ -448,7 +488,9 @@ export function renderHeaderFooterContent(
       // the body content — a behind-doc watermark covers the text it should
       // show through. `inFront` stays at 1.
       const behindBox = block.wrapType === 'behind';
-      const floatingBox = block.displayMode === 'float';
+      // Same shared predicate as the cursor advance below, so the fragment
+      // flags (`isFloating`/`zIndex`) always describe a box that is out of flow.
+      const floatingBox = !isHeaderFooterInFlowBlock(block);
       const syntheticFragment: TextBoxFragment = {
         kind: 'textBox',
         blockId: block.id,
@@ -494,7 +536,7 @@ export function renderHeaderFooterContent(
       // band (which excludes floats from `flowHeight`) and overlap the body.
       // Inline and topAndBottom boxes still stack on the cursor (they reserve
       // in-flow vertical space).
-      if (block.displayMode !== 'float') {
+      if (isHeaderFooterInFlowBlock(block)) {
         cursorY += measure.height;
       }
     } else if (

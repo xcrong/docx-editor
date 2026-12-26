@@ -20,7 +20,7 @@
  */
 
 import type { DrawingContent } from '../types/content/run';
-import type { Image } from '../types/content/image';
+import type { Image, ImagePosition, ImageWrap } from '../types/content/image';
 import type { RelationshipMap, MediaFile } from '../types/document';
 import { getAttribute, getChildElements, findAllDeep, type XmlElement } from './xmlParser';
 import { resolveImageData } from './imageParser';
@@ -51,6 +51,138 @@ function cssLengthToPx(raw: string | undefined): number | undefined {
     default:
       return undefined;
   }
+}
+
+/** VML `mso-position-*-relative` → OOXML `wp:positionH/V relativeFrom`.
+ *
+ * VML's vocabulary is smaller than DrawingML's: `text` is the anchor Word emits
+ * for "relative to column/paragraph", and the `*-margin` spellings map 1:1 onto
+ * the OOXML margin anchors. Unknown values fall through to `undefined` so the
+ * caller can apply its default anchor.
+ */
+const HORIZONTAL_RELATIVE: Record<string, ImagePosition['horizontal']['relativeTo']> = {
+  page: 'page',
+  margin: 'margin',
+  column: 'column',
+  text: 'column',
+  char: 'character',
+  'left-margin': 'leftMargin',
+  'right-margin': 'rightMargin',
+  'inner-margin': 'insideMargin',
+  'outer-margin': 'outsideMargin',
+};
+
+const VERTICAL_RELATIVE: Record<string, ImagePosition['vertical']['relativeTo']> = {
+  page: 'page',
+  margin: 'margin',
+  text: 'paragraph',
+  paragraph: 'paragraph',
+  line: 'line',
+  'top-margin': 'topMargin',
+  'bottom-margin': 'bottomMargin',
+  'inner-margin': 'insideMargin',
+  'outer-margin': 'outsideMargin',
+};
+
+/** `mso-position-horizontal` → `wp:align` (only the values OOXML can express). */
+function msoHorizontalAlign(
+  raw: string | undefined
+): ImagePosition['horizontal']['alignment'] | undefined {
+  const v = raw?.trim().toLowerCase();
+  switch (v) {
+    case 'left':
+    case 'center':
+    case 'right':
+    case 'inside':
+    case 'outside':
+      return v;
+    default:
+      return undefined;
+  }
+}
+
+/** `mso-position-vertical` → `wp:align`. */
+function msoVerticalAlign(
+  raw: string | undefined
+): ImagePosition['vertical']['alignment'] | undefined {
+  const v = raw?.trim().toLowerCase();
+  switch (v) {
+    case 'top':
+    case 'center':
+    case 'bottom':
+    case 'inside':
+    case 'outside':
+      return v;
+    default:
+      return undefined;
+  }
+}
+
+/** Convert a VML style length (`margin-left`, `top`, …) straight to EMU. */
+function styleLengthToEmu(raw: string | undefined): number | undefined {
+  const px = cssLengthToPx(raw);
+  return px == null ? undefined : Math.round(pixelsToEmu(px));
+}
+
+/**
+ * Map an absolutely positioned VML shape's style onto the anchored-image model
+ * (issue #170). Returns null for anything that is not `position:absolute`, so
+ * in-flow VML pictures keep their current inline handling.
+ *
+ * Anchor: `mso-position-horizontal(-relative)` / `mso-position-vertical(-relative)`
+ * win when present. Otherwise the offsets are read from `margin-left`/`margin-top`
+ * (Word's pair) or `left`/`top` (other generators, and Word's HTML-flavoured VML)
+ * against the **page** — the reading CSS absolute positioning implies when no
+ * explicit anchor is given.
+ *
+ * Alignment beats offset: Word writes `mso-position-horizontal:center` together
+ * with a stale `margin-left`, and `wp:align` is what Word honours.
+ *
+ * Wrap: `wp:wrapNone` so the shape leaves the text flow entirely and lands at
+ * its VML offsets. A negative `z-index` means "behind the text" (`behind`),
+ * everything else paints in front (`inFront`). `mso-wrap-style` is deliberately
+ * not honoured: `square`/`tight`/`through` would add text-exclusion zones and
+ * `top-and-bottom` still reserves a flow band, both of which re-introduce the
+ * in-flow line this fix removes.
+ */
+function parseVmlAnchor(
+  shapeStyle: Record<string, string>
+): { position: ImagePosition; wrap: ImageWrap } | null {
+  if (shapeStyle['position']?.trim().toLowerCase() !== 'absolute') return null;
+
+  const horizontal: ImagePosition['horizontal'] = {
+    relativeTo:
+      HORIZONTAL_RELATIVE[
+        shapeStyle['mso-position-horizontal-relative']?.trim().toLowerCase() ?? ''
+      ] ?? 'page',
+  };
+  const hAlign = msoHorizontalAlign(shapeStyle['mso-position-horizontal']);
+  if (hAlign) {
+    horizontal.alignment = hAlign;
+  } else {
+    const offset =
+      styleLengthToEmu(shapeStyle['margin-left']) ?? styleLengthToEmu(shapeStyle['left']);
+    if (offset != null) horizontal.posOffset = offset;
+  }
+
+  const vertical: ImagePosition['vertical'] = {
+    relativeTo:
+      VERTICAL_RELATIVE[shapeStyle['mso-position-vertical-relative']?.trim().toLowerCase() ?? ''] ??
+      'page',
+  };
+  const vAlign = msoVerticalAlign(shapeStyle['mso-position-vertical']);
+  if (vAlign) {
+    vertical.alignment = vAlign;
+  } else {
+    const offset =
+      styleLengthToEmu(shapeStyle['margin-top']) ?? styleLengthToEmu(shapeStyle['top']);
+    if (offset != null) vertical.posOffset = offset;
+  }
+
+  const zIndex = parseFloat(shapeStyle['z-index'] ?? '');
+  const wrap: ImageWrap = { type: !isNaN(zIndex) && zIndex < 0 ? 'behind' : 'inFront' };
+
+  return { position: { horizontal, vertical }, wrap };
 }
 
 /** Read the `r:id` (or fallbacks) off a `v:imagedata` element. */
@@ -207,6 +339,8 @@ export function parseVmlImageContent(
       }
     }
 
+    const anchor = parseVmlAnchor(shapeStyle);
+
     const image: Image = {
       type: 'image',
       rId,
@@ -214,12 +348,12 @@ export function parseVmlImageContent(
         width: widthPx != null ? pixelsToEmu(widthPx) : 0,
         height: heightPx != null ? pixelsToEmu(heightPx) : 0,
       },
-      // VML pictures in a run are inline-flow by default. Absolute-positioned
-      // VML (position:absolute) is treated as inline here too — rendering the
-      // logo in flow is far better than dropping it; exact anchoring is a
-      // follow-up.
-      wrap: { type: 'inline' },
+      // VML pictures in a run are inline-flow by default. A `position:absolute`
+      // shape is anchored instead — it leaves the text flow and lands at its
+      // VML offsets (issue #170).
+      wrap: anchor?.wrap ?? { type: 'inline' },
     };
+    if (anchor) image.position = anchor.position;
     if (src) image.src = src;
     if (mimeType) image.mimeType = mimeType;
     if (filename) image.filename = filename;

@@ -117,6 +117,33 @@ export function extractTrackedChanges(state: EditorState | null): TrackedChanges
           revisionId: del.revisionId,
         });
       }
+      // Paragraph-mark move revisions (`<w:pPr><w:rPr><w:moveFrom/>` /
+      // `<w:moveTo/>`) resolve exactly like the deleted/inserted pilcrow
+      // pair, so they surface as the same card types — a moved-away mark is a
+      // deleted mark, a moved-to mark an inserted one. No new i18n labels or
+      // adapter branches needed; Accept/Reject round-trips
+      // `acceptChangeById` / `rejectChangeById` as for ins/del.
+      const pPrMove = [
+        { kind: 'pPrMoveFrom', type: 'paragraphMarkDeletion' as const },
+        { kind: 'pPrMoveTo', type: 'paragraphMarkInsertion' as const },
+      ];
+      for (const { kind, type } of pPrMove) {
+        const info = node.attrs[kind] as {
+          revisionId: number;
+          author: string;
+          date: string | null;
+        } | null;
+        if (!info) continue;
+        raw.push({
+          type,
+          text: node.textContent || '',
+          author: info.author || '',
+          date: info.date ?? undefined,
+          from: pos,
+          to: pos + node.nodeSize,
+          revisionId: info.revisionId,
+        });
+      }
       // Paragraph-property changes — one entry per (id, author, date) entry
       // in the pPrChange array. Reject restores prior values; accept clears.
       const pPrChange = node.attrs.pPrChange as Array<{
@@ -152,6 +179,25 @@ export function extractTrackedChanges(state: EditorState | null): TrackedChanges
             revisionId: entry.info.id,
           });
         }
+      }
+      // Tracked list-assignment insertion (`<w:pPr><w:numPr><w:ins/>`).
+      // The numbering reads as the accepted state; the card lets the reviewer
+      // keep or drop it.
+      const numPrIns = node.attrs.numPrIns as {
+        revisionId: number;
+        author: string;
+        date: string | null;
+      } | null;
+      if (numPrIns) {
+        raw.push({
+          type: 'numberingChange',
+          text: node.textContent || '',
+          author: numPrIns.author || '',
+          date: numPrIns.date ?? undefined,
+          from: pos,
+          to: pos + node.nodeSize,
+          revisionId: numPrIns.revisionId,
+        });
       }
       // Section-property change carried on this paragraph's section
       // properties (pPr-level w:sectPrChange). Body-level changes live on

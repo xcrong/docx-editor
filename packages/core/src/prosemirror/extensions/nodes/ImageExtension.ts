@@ -338,9 +338,10 @@ export const ImageExtension = createNodeExtension({
     const imageType = ctx.schema.nodes.image;
 
     /**
-     * Mutate the image at `pos` to the target wrap-layout. Returns false (and
-     * stays a no-op) when the image is currently `inline` — that transition
-     * is structural and lives in a follow-up.
+     * Mutate the image at `pos` to the target wrap-layout, converting between
+     * the inline and anchored drawing structures as needed. Returns false when
+     * no image sits at `pos`; returns true without dispatching when the target
+     * resolves to the attrs the node already carries.
      */
     const setImageWrapType =
       (pos: number, target: ImageLayoutTarget, opts?: SetImageWrapTypeOptions): Command =>
@@ -357,20 +358,26 @@ export const ImageExtension = createNodeExtension({
           },
           opts
         );
-        if (
-          attrs.wrapType === next.wrapType &&
-          attrs.displayMode === next.displayMode &&
-          attrs.cssFloat === next.cssFloat &&
-          attrs.wrapText === next.wrapText &&
-          // Position equality check is shallow; for inline → inline this is a
-          // no-op. For anchor → anchor with same (wrapType, cssFloat, wrapText)
-          // we keep the existing position untouched anyway.
-          attrs.position === next.position
-        ) {
+        const merged = { ...attrs, ...next } as ImageAttrs;
+        // Compare the resulting attr set rather than the resolved tuple: PM
+        // schema defaults are `null` while `resolveAnchorAttrs` uses
+        // `undefined`, so a raw `===` misses the match and re-picking the
+        // current layout (e.g. inline → inline on a freshly inserted image,
+        // whose `cssFloat` is `null`) dispatches a redundant transaction and
+        // adds an empty undo stop.
+        const unchanged = (Object.keys(attrs) as (keyof ImageAttrs)[]).every((key) => {
+          const before = attrs[key] ?? null;
+          const after = merged[key] ?? null;
+          // `cssFloat: null` (fresh insert) and `'none'` (loaded from DOCX)
+          // both mean "not floating".
+          if (key === 'cssFloat') return (before ?? 'none') === (after ?? 'none');
+          return before === after;
+        });
+        if (unchanged) {
           return true;
         }
         if (dispatch) {
-          dispatch(state.tr.setNodeMarkup(pos, undefined, { ...attrs, ...next }));
+          dispatch(state.tr.setNodeMarkup(pos, undefined, merged));
         }
         return true;
       };

@@ -886,6 +886,7 @@
     "paragraphMarkPropertiesChanged": "更改段落标记属性",
     "runPropertiesChanged": "更改文本属性",
     "sectionPropertiesChanged": "更改分节属性",
+    "numberingChange": "更改列表编号",
     "tableGridChanged": "更改表格网格",
     "tableExceptionsChanged": "更改行的表格属性例外",
     "runBaselineApplied": "设为基线",

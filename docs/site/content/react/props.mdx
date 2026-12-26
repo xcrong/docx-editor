@@ -75,7 +75,7 @@ const [comments, setComments] = useState<Comment[]>([]);
 />;
 ```
 
-Controlled comments (`comments` + `onCommentsChange`) are React-only today; the Vue adapter exposes the callback events but not the `comments` prop (see [Vue props](/docs/1.x/vue/props#comments-and-collaboration)).
+Both adapters support controlled comments; in Vue bind the same pair as `:comments` + `@comments-change` (see [Vue props](/docs/1.x/vue/props#comments-and-collaboration)).
 
 <AuthorDemo />
 
@@ -91,7 +91,7 @@ Toggle the built-in UI on or off.
 | `showZoomControl` | `boolean` | `true` | Bottom-right zoom widget. |
 | `showRuler` | `boolean` | `false` | Page ruler above the document body. |
 | `rulerUnit` | `'inch' \| 'cm'` | `'inch'` | Ruler unit. |
-| `showMarginGuides` | `boolean` | `false` | Faint guides at page margins. |
+| `showMarginGuides` | `boolean` | `false` | Declared on both adapters for parity; neither renders margin guides yet, so it is a no-op. |
 | `marginGuideColor` | `string` | `'#c0c0c0'` | CSS color for the guides above. |
 | `showOutline` | `boolean` | `false` | Document outline / table of contents drawer. |
 | `showOutlineButton` | `boolean` | `true` | Outline toggle button in the toolbar. |
@@ -225,7 +225,7 @@ Lifecycle and integration hooks.
 | `style` | `CSSProperties` | Inline styles on the root. |
 | `placeholder` | `ReactNode` | Rendered while there's no document content. |
 | `loadingIndicator` | `ReactNode` | Rendered while the buffer is being parsed. |
-| `printOptions` | `PrintOptions` | Margins, header/footer toggles for the print pipeline. |
+| `printOptions` | `PrintOptions` | Declared on both adapters for parity; neither consumes it yet, so it is a no-op. |
 
 ```tsx
 <DocxEditor
@@ -262,7 +262,7 @@ import pl from '@xcrong/docx-editor-i18n/pl';
 />;
 ```
 
-`agentPanel` is React-only; the Vue adapter pairs `useAgentBridge` with your own chat UI instead. Full setup in [Agents → Live editor](/docs/1.x/agents/live-editor).
+`agentPanel` has the same `AgentPanelOptions` shape on both adapters (Vue binds it as `:agent-panel` and returns a `VNodeChild` from `render`). Full setup in [Agents → Live editor](/docs/1.x/agents/live-editor).
 
 ## Plugins
 

@@ -2,6 +2,8 @@
  * Shared XML utility functions for serializers.
  */
 
+import type { TrackedChangeInfo } from '../../types/document';
+
 export function escapeXml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -26,6 +28,23 @@ export function escapeXml(text: string): string {
 export function intAttr(value: number | undefined | null): string {
   if (value == null || !Number.isFinite(value)) return '0';
   return String(Math.round(value));
+}
+
+/**
+ * Format a tracked-change attribute triple `(w:id, w:author, w:date)` for
+ * emission on any `CT_TrackChange` element (`w:ins` / `w:del` /
+ * `w:moveFrom` / …). `w:date` is omitted when absent per schema
+ * (`use="optional"`). Every attacker-derived value is escaped here — it is
+ * the single write-side sink for revision metadata.
+ */
+export function serializeTrackedChangeAttrs(info: TrackedChangeInfo): string {
+  const normalizedId = Number.isInteger(info.id) && info.id >= 0 ? info.id : 0;
+  const author =
+    typeof info.author === 'string' && info.author.length > 0 ? info.author : 'Unknown';
+  const parts = [`w:id="${normalizedId}"`, `w:author="${escapeXml(author)}"`];
+  const date = typeof info.date === 'string' && info.date.length > 0 ? info.date : undefined;
+  if (date) parts.push(`w:date="${escapeXml(date)}"`);
+  return parts.join(' ');
 }
 
 /**

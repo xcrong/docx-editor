@@ -40,6 +40,7 @@ import { attemptSelectiveSave, type SelectiveSaveOptions } from '../docx/selecti
 import { detectVariables } from '../utils/variableDetector';
 import { parseDocx } from '../docx/parser';
 import type { DocxInput } from '../utils/docxInput';
+import { iterateTableCellBlocks } from './table-traversal';
 
 // ============================================================================
 // TYPES
@@ -794,13 +795,9 @@ export class DocumentAgent {
   private _getTableText(table: Table): string {
     const texts: string[] = [];
 
-    for (const row of table.rows) {
-      for (const cell of row.cells) {
-        for (const block of cell.content) {
-          if (block.type === 'paragraph') {
-            texts.push(this._getParagraphText(block));
-          }
-        }
+    for (const block of iterateTableCellBlocks(table)) {
+      if (block.type === 'paragraph') {
+        texts.push(this._getParagraphText(block));
       }
     }
 

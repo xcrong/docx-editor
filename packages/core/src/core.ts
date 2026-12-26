@@ -383,6 +383,8 @@ export {
   buildEndnoteContentMap,
   buildEndnoteRenderItems,
   convertEndnoteToContent,
+  resolveEndnoteNumberFormat,
+  ENDNOTE_DEFAULT_NUMBER_FORMAT,
   footnoteReservedHeightsEqual,
   stabilizeFootnoteLayout,
   convertHeaderFooterToContent,

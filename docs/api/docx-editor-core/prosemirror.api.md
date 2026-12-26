@@ -422,6 +422,7 @@ export interface ParagraphAttrs {
         bar?: BorderSpec;
     };
     contextualSpacing?: boolean;
+    customXmlRangeMarkers?: CustomXmlRangeMarker[] | null;
     // (undocumented)
     defaultTextFormatting?: TextFormatting;
     // (undocumented)
@@ -452,6 +453,7 @@ export interface ParagraphAttrs {
     listNumFmt?: NumberFormat;
     listStartOverride?: number;
     loneBookmarkEndIds?: number[];
+    moveRangeMarkers?: MoveRangeMarker[] | null;
     // (undocumented)
     numPr?: {
         numId?: number;
@@ -461,6 +463,7 @@ export interface ParagraphAttrs {
         numId?: number;
         ilvl?: number;
     };
+    numPrIns?: RevisionInfo | null;
     _originalFormatting?: ParagraphFormatting;
     _originalRunBoundaries?: Array<{
         text: string;
@@ -478,6 +481,8 @@ export interface ParagraphAttrs {
     pPrChange?: ParagraphPropertyChange[] | null;
     pPrDel?: RevisionInfo | null;
     pPrIns?: RevisionInfo | null;
+    pPrMoveFrom?: RevisionInfo | null;
+    pPrMoveTo?: RevisionInfo | null;
     renderedPageBreakBefore?: boolean;
     // (undocumented)
     sectionBreakType?: 'nextPage' | 'continuous' | 'oddPage' | 'evenPage';

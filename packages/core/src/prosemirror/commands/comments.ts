@@ -187,6 +187,15 @@ function collectAllRevisionTriples(state: EditorState): RevisionTriple[] {
         date: string | null;
       } | null;
       if (del) add(del.revisionId, del.author, del.date);
+      // Paragraph-mark move revisions (`w:pPr/w:rPr/w:moveFrom`, `w:moveTo`).
+      for (const key of ['pPrMoveFrom', 'pPrMoveTo'] as const) {
+        const info = node.attrs[key] as {
+          revisionId: number;
+          author: string;
+          date: string | null;
+        } | null;
+        if (info) add(info.revisionId, info.author, info.date);
+      }
       const pPrChange = node.attrs.pPrChange as Array<{
         info: { id: number; author: string; date?: string };
       }> | null;
@@ -197,6 +206,13 @@ function collectAllRevisionTriples(state: EditorState): RevisionTriple[] {
       }> | null;
       if (Array.isArray(paraRPrChange))
         for (const e of paraRPrChange) add(e?.info?.id, e?.info?.author, e?.info?.date);
+      // Tracked list-assignment insertion (`w:pPr/w:numPr/w:ins`).
+      const numPrIns = node.attrs.numPrIns as {
+        revisionId: number;
+        author: string;
+        date: string | null;
+      } | null;
+      if (numPrIns) add(numPrIns.revisionId, numPrIns.author, numPrIns.date);
       const sectPrChange = (
         node.attrs._sectionProperties as {
           sectPrChange?: { info: { id: number; author: string; date?: string } };
@@ -295,7 +311,7 @@ function collectAllRevisionTriples(state: EditorState): RevisionTriple[] {
  * mark `pPrIns`/`pPrDel`, paragraph `pPrChange` / `paraRPrChange` /
  * `sectPrChange` entries, table row `trIns`/`trDel`, row `trPrChange` /
  * `tblPrExChange`, cell `cellMarker`/`tcPrChange`, table `tblPrChange` /
- * `tblGridChange`. The ids are
+ * `tblGridChange`, paragraph `numPrIns`. The ids are
  * returned in document order; bare-id is sufficient for the resolver
  * since it walks every matching site for each id.
  */
@@ -506,6 +522,7 @@ import {
   clearParagraphPropertyChangeEntry,
   clearSectionPropertyChange,
   findInlineMarkSites,
+  findNumberingChangeSites,
   findParagraphMarkPropertyChangeSites,
   findParagraphMarkSites,
   findParagraphPropertyChangeSites,
@@ -518,9 +535,11 @@ import {
   findTableRowExceptionsChangeSites,
   findTableRowPropertyChangeSites,
   findTableRowSites,
+  isParagraphMarkInsertionLike,
   joinParagraphWithNext,
   markHasSession,
   removeRevisionChangeEntry,
+  resolveNumberingChange,
 } from './structuralSites';
 import { restoreRunMarks } from '../plugins/suggestionMode/runSnapshot';
 import {
@@ -538,6 +557,8 @@ import {
  *   reject pPrIns → join with following paragraph; result inherits second's pPr.
  *   accept pPrDel → join with following paragraph; result inherits second's pPr.
  *   reject pPrDel → clear marker, keep split.
+ *   accept pPrMoveTo / reject pPrMoveFrom → clear marker, keep split.
+ *   reject pPrMoveTo / accept pPrMoveFrom → join with following paragraph.
  *   accept insertion mark → keep text, drop mark.
  *   reject insertion mark → remove text and mark.
  *   accept deletion mark → remove text and mark.
@@ -555,6 +576,9 @@ import {
  *   reject merge → clear the group.
  *   accept trPrChange / tcPrChange / tblPrChange / tblPrExChange / tblGridChange
  *     → clear the entry; reject → restore `prior`, clear the entry.
+ *   accept numPr/ins → clear the marker, keep the numbering.
+ *   reject numPr/ins → clear the marker and remove the inserted numbering
+ *     (reverting to the sibling `pPrChange` prior `numPr` when present).
  * Resolution runs inner-to-outer (cell → row → table) in one transaction.
  */
 
@@ -573,6 +597,7 @@ function resolveById(revisionId: number, mode: 'accept' | 'reject'): Command {
     const tablePropSites = findTablePropertyChangeSites(state, revisionId);
     const tableGridSites = findTableGridChangeSites(state, revisionId);
     const revisionSites = findRevisionChangeSites(state, revisionId);
+    const numberingSites = findNumberingChangeSites(state, revisionId);
     if (
       paragraphMarkSites.length === 0 &&
       inlineSites.length === 0 &&
@@ -586,7 +611,8 @@ function resolveById(revisionId: number, mode: 'accept' | 'reject'): Command {
       tableRowExPropSites.length === 0 &&
       tablePropSites.length === 0 &&
       tableGridSites.length === 0 &&
-      revisionSites.length === 0
+      revisionSites.length === 0 &&
+      numberingSites.length === 0
     ) {
       return false;
     }
@@ -627,6 +653,14 @@ function resolveById(revisionId: number, mode: 'accept' | 'reject'): Command {
       }
     }
 
+    // Tracked list-assignment insertions (`w:pPr/w:numPr/w:ins`). Resolved
+    // BEFORE the paragraph-mark / pPrChange loops: a reject reads the sibling
+    // `pPrChange` snapshot for the prior numbering, so that snapshot must
+    // still be on the node (same-id revisions would otherwise clear it first).
+    if (numberingSites.length > 0) {
+      resolveNumberingChange(tr, state, revisionId, mode);
+    }
+
     // Then process paragraph-mark revisions. Process in reverse position order
     // so earlier-positioned joins don't shift later sites. Track resolved
     // positions through tr.mapping.
@@ -635,20 +669,15 @@ function resolveById(revisionId: number, mode: 'accept' | 'reject'): Command {
       const mappedPos = tr.mapping.map(site.pos);
       const liveNode = tr.doc.nodeAt(mappedPos);
       if (!liveNode || liveNode.type.name !== 'paragraph') continue;
-      // Re-confirm the revision is still on the live node (inline-mark
-      // deletions above may have removed text but won't have removed the
-      // paragraph attrs).
-      const stillHasIns =
-        site.kind === 'pPrIns' &&
-        (liveNode.attrs.pPrIns as { revisionId: number } | null)?.revisionId === revisionId;
-      const stillHasDel =
-        site.kind === 'pPrDel' &&
-        (liveNode.attrs.pPrDel as { revisionId: number } | null)?.revisionId === revisionId;
-      if (!stillHasIns && !stillHasDel) continue;
+      const stillHas =
+        (liveNode.attrs[site.kind] as { revisionId: number } | null)?.revisionId === revisionId;
+      if (!stillHas) continue;
 
-      const shouldJoin =
-        (mode === 'reject' && site.kind === 'pPrIns') ||
-        (mode === 'accept' && site.kind === 'pPrDel');
+      // Word's paragraph-mark move pair resolves like ins/del: a moved-away
+      // pilcrow (`pPrMoveFrom`) is deletion-like, a moved-to pilcrow
+      // (`pPrMoveTo`) insertion-like.
+      const insertionLike = isParagraphMarkInsertionLike(site.kind);
+      const shouldJoin = mode === 'reject' ? insertionLike : !insertionLike;
 
       if (shouldJoin) {
         // No following paragraph → just clear the marker (last-paragraph /
@@ -671,7 +700,7 @@ function resolveById(revisionId: number, mode: 'accept' | 'reject'): Command {
           // spec): rejecting a `pPrIns` joins the host paragraph away, so
           // first reject its `pPrChange` entries (restore prior) — otherwise
           // the join would silently drop another revision.
-          if (mode === 'reject' && site.kind === 'pPrIns') {
+          if (mode === 'reject' && insertionLike) {
             const hostChanges = liveNode.attrs.pPrChange as Array<{
               info: { id: number };
               previousFormatting?: unknown;

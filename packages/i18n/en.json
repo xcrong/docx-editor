@@ -596,6 +596,7 @@
     "paragraphPropertiesChanged": "Changed paragraph properties",
     "paragraphMarkPropertiesChanged": "Changed paragraph mark properties",
     "sectionPropertiesChanged": "Changed section properties",
+    "numberingChange": "Changed list numbering",
     "runPropertiesChanged": "Changed run properties",
     "rowInserted": "Inserted row",
     "rowDeleted": "Deleted row",

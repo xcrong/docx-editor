@@ -39,6 +39,7 @@ import {
   buildFootnoteRenderItems,
   buildEndnoteContentMap,
   buildEndnoteRenderItems,
+  resolveEndnoteNumberFormat,
   stabilizeFootnoteLayout,
   FOOTNOTE_COLUMN_GAP_PX,
   extendMarginsForHeaderFooter,
@@ -355,6 +356,9 @@ export function computeLayout(inputs: ComputeLayoutInputs): LayoutComputation {
         theme: theme ?? null,
         measureBlocks,
         defaultTabStopTwips,
+        // Display numbers follow `w:endnotePr w:numFmt`, defaulting to
+        // lowerRoman per OOXML (ECMA-376 §17.11.3) — see issue #171.
+        numberFormat: resolveEndnoteNumberFormat(document),
       }
     );
     endnotesSection = buildEndnoteRenderItems(endnoteRefs, endnoteContentMap, document);

@@ -14,7 +14,7 @@
  * the runtime shape.
  */
 
-import type { Ref, ShallowRef } from 'vue';
+import type { Ref } from 'vue';
 import type { EditorView } from 'prosemirror-view';
 import type { Document } from '@xcrong/docx-editor-core/types/document';
 import type { Comment } from '@xcrong/docx-editor-core/types/content';
@@ -61,7 +61,8 @@ export interface UseDocxEditorRefApiOptions {
   pagesRef: Ref<HTMLElement | null>;
   pagesViewportRef: Ref<HTMLElement | null>;
   zoom: Ref<number>;
-  comments: ShallowRef<Comment[]>;
+  /** Comment thread metadata (the `comments` prop when controlled). */
+  comments: Ref<Comment[]>;
   // Action handles
   focus: () => void;
   destroy: () => void;

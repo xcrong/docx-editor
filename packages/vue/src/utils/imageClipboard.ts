@@ -100,7 +100,21 @@ function isOwnImageHtml(html: string): boolean {
   return html.includes('data-pm-image="true"');
 }
 
-export async function pasteFromClipboard(view: EditorView): Promise<void> {
+/**
+ * How a paste reached the document. Callers use it to decide whether the
+ * editor's container `paste` listener already reported the paste: content
+ * re-dispatched as a synthetic bubbling event reaches that listener, a
+ * transaction insert does not. (#198)
+ */
+export type PasteOutcome =
+  /** Re-dispatched as a synthetic bubbling `paste` event on the view. */
+  | 'dom-paste'
+  /** Inserted through a transaction (image / plain text). */
+  | 'direct'
+  /** The clipboard held nothing pasteable. */
+  | 'none';
+
+export async function pasteFromClipboard(view: EditorView): Promise<PasteOutcome> {
   try {
     const items = await navigator.clipboard.read();
 
@@ -129,7 +143,7 @@ export async function pasteFromClipboard(view: EditorView): Promise<void> {
         cancelable: true,
       });
       view.dom.dispatchEvent(pasteEvent);
-      return;
+      return 'dom-paste';
     }
 
     for (const item of items) {
@@ -156,7 +170,7 @@ export async function pasteFromClipboard(view: EditorView): Promise<void> {
         const tr = view.state.tr.replaceSelectionWith(imageNode);
         tagPastedImageAsInsertion(view, tr, imageNode);
         view.dispatch(tr);
-        return;
+        return 'direct';
       }
 
       if (item.types.includes('text/html')) {
@@ -180,27 +194,27 @@ export async function pasteFromClipboard(view: EditorView): Promise<void> {
           const tr = view.state.tr.replaceSelectionWith(imageNode);
           tagPastedImageAsInsertion(view, tr, imageNode);
           view.dispatch(tr);
-          return;
+          return 'direct';
         }
       }
 
       if (item.types.includes('text/plain')) {
         const textBlob = await getBlob(item, 'text/plain');
         const text = await textBlob.text();
-        if (text && text !== '[image]') {
-          const { from } = view.state.selection;
-          view.dispatch(view.state.tr.insertText(text, from));
-        }
-        return;
+        if (!text || text === '[image]') return 'none';
+        const { from } = view.state.selection;
+        view.dispatch(view.state.tr.insertText(text, from));
+        return 'direct';
       }
     }
+    return 'none';
   } catch {
     // Fallback for browsers without clipboard API
     const text = await navigator.clipboard?.readText();
-    if (text) {
-      const { from } = view.state.selection;
-      view.dispatch(view.state.tr.insertText(text, from));
-    }
+    if (!text) return 'none';
+    const { from } = view.state.selection;
+    view.dispatch(view.state.tr.insertText(text, from));
+    return 'direct';
   }
 }
 

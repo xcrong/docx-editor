@@ -308,20 +308,16 @@ export function hashParagraphBlock(block: ParagraphBlock): string {
     }
     // Same for the trailing-empty-paragraph-after-table zero-height flag.
     if (attrs.suppressEmptyParagraphHeight) parts.push('sup');
-    // Paragraph-mark revision presence affects painted output (pilcrow ::after
-    // glyph, margin change bar via box-shadow). Two paragraphs with identical
-    // text and runs but different revision state must NOT share a measurement
-    // cache entry, or the second-painted doc inherits the first's pilcrow.
-    if (attrs.pPrIns) parts.push(`pins:${attrs.pPrIns.revisionId}`);
-    if (attrs.pPrDel) parts.push(`pdel:${attrs.pPrDel.revisionId}`);
-    // Property-change histories paint a margin change bar (and the pilcrow
-    // glyph for paraRPrChange) — same-text paragraphs with different
-    // histories must not share a measurement. Presence-only: the prior
-    // snapshots never affect layout geometry.
-    if (attrs.pPrChange) parts.push('pchg');
-    if (attrs.paraRPrChange) parts.push('mchg');
-    if (attrs.sectPrChange) parts.push('schg');
-    if (attrs.hasRevisionChange) parts.push('rchg');
+    // Tracked-revision state (pPrIns/pPrDel/pPrMoveFrom/pPrMoveTo, the
+    // pPrChange/paraRPrChange/sectPrChange histories, run revision marks) is
+    // deliberately NOT part of this key: measurement ignores it entirely, and
+    // the painter reads it off the block attrs — never off the Measure — so
+    // sharing an entry across two paragraphs that differ only in revision state
+    // cannot leak a pilcrow or change bar. Folding it in (T27-04) made every
+    // marker toggle — suggesting-mode Backspace, accept/reject of a paragraph
+    // mark — re-key to a fresh entry and re-measure the paragraph for geometry
+    // it already had. Pinned by
+    // `packages/core/src/layout-bridge/measuring/__tests__/paragraph-mark-revision-measure-reuse.test.ts`.
   }
 
   return parts.join('||');

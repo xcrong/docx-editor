@@ -34,6 +34,7 @@ import { MaybeRef } from 'vue';
 import { ParsedClipboardContent } from '@xcrong/docx-editor-core/utils';
 import { Plugin as Plugin_2 } from 'prosemirror-state';
 import { Ref } from 'vue';
+import { RenderedDomContext } from '@xcrong/docx-editor-core/plugin-api';
 import { runsToClipboardContent } from '@xcrong/docx-editor-core/utils';
 import { SavedDocumentData } from '@xcrong/docx-editor-core/managers/types';
 import { SelectionHighlightConfig } from '@xcrong/docx-editor-core/utils';
@@ -237,6 +238,7 @@ export interface UseDocxEditorOptions {
     author?: MaybeRef<string>;
     editorMode?: MaybeRef<'editing' | 'suggesting' | 'viewing'>;
     externalPlugins?: Plugin_2[];
+    getOnRenderedDomContextReady?: () => ((context: RenderedDomContext) => void) | undefined;
     getZoom?: () => number;
     hiddenContainer: Ref<HTMLElement | null>;
     onChange?: (doc: Document_2) => void;
@@ -260,6 +262,8 @@ export interface UseDocxEditorReturn {
     getDocument: () => Document_2 | null;
     getHfPmView: (hf: HeaderFooter) => EditorView | null;
     getHfPmViews: () => Map<string, EditorView>;
+    hasDocument: Ref<boolean>;
+    isLoading: Ref<boolean>;
     isReady: Ref<boolean>;
     layout: ShallowRef<Layout | null>;
     loadBuffer: (buffer: ArrayBuffer | Uint8Array | Blob | File) => Promise<void>;

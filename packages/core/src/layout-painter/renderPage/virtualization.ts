@@ -9,7 +9,9 @@
  * fingerprint-changed pages) avoid blink when the document model shifts.
  */
 
-import type { Page } from '../../layout-engine/types';
+import type { FlowBlock, Page, ParagraphBlock, Run, TableBlock } from '../../layout-engine/types';
+import type { RevisionInfo } from '../../types/content/trackedChange';
+import type { BlockLookup } from '../index';
 import {
   PAGE_CLASS_NAMES,
   renderPage,
@@ -86,10 +88,103 @@ interface PageContainer extends HTMLElement {
 }
 
 /**
+ * Tracked-revision state a block paints but that never changes measured
+ * geometry: pilcrow glyphs, margin change bars, colored list markers, struck /
+ * recolored runs. A `Page` carries only fragment geometry, so toggling any of
+ * this (`pPrDel` accept/reject, suggesting-mode Backspace at a paragraph start)
+ * leaves the page's shape identical.
+ *
+ * `computePageFingerprint` folds the signature per fragment so the incremental
+ * paint path repaints exactly the page whose revision cues changed. Without it
+ * those pages hashed identically to their pre-toggle state and kept the stale
+ * DOM — the deleted-paragraph marker never showed up until something else moved.
+ */
+export function revisionPaintSignature(block: FlowBlock): string {
+  switch (block.kind) {
+    case 'paragraph':
+      return paragraphRevisionSignature(block as ParagraphBlock);
+    case 'table':
+      return tableRevisionSignature(block as TableBlock);
+    default:
+      return '';
+  }
+}
+
+function paragraphRevisionSignature(block: ParagraphBlock): string {
+  const parts: string[] = [];
+  const attrs = block.attrs;
+  if (attrs) {
+    const marks: Array<[string, RevisionInfo | null | undefined]> = [
+      ['pins', attrs.pPrIns],
+      ['pdel', attrs.pPrDel],
+      ['pmfrom', attrs.pPrMoveFrom],
+      ['pmto', attrs.pPrMoveTo],
+    ];
+    for (const [tag, info] of marks) {
+      if (info) parts.push(`${tag}:${info.revisionId}:${info.author}`);
+    }
+    // Property-change histories paint a margin bar + the first entry's triple.
+    if (attrs.pPrChange?.length) parts.push(`pchg:${attrs.pPrChange[0]?.info?.id ?? ''}`);
+    if (attrs.paraRPrChange?.length) parts.push(`mchg:${attrs.paraRPrChange[0]?.info?.id ?? ''}`);
+    if (attrs.sectPrChange?.info) parts.push(`schg:${attrs.sectPrChange.info.id}`);
+    // Derived from the paragraph-mark revisions above, but the painter reads the
+    // flag (not the source attrs), so it belongs in the digest too.
+    if (attrs.listMarkerRevision) parts.push(`lm:${attrs.listMarkerRevision}`);
+  }
+  const runParts: string[] = [];
+  for (let i = 0; i < block.runs.length; i++) {
+    const run = block.runs[i] as Run & {
+      isInsertion?: boolean;
+      isDeletion?: boolean;
+      changeAuthor?: string;
+      changeRevisionId?: number;
+      revisionChange?: { revisionId: number };
+    };
+    const flags = `${run.isInsertion ? 'i' : ''}${run.isDeletion ? 'd' : ''}`;
+    const rpc = run.revisionChange ? `r${run.revisionChange.revisionId}` : '';
+    if (!flags && !rpc) continue;
+    runParts.push(`${i}${flags}${rpc}${run.changeRevisionId ?? ''}${run.changeAuthor ?? ''}`);
+  }
+  if (runParts.length) parts.push(`runs:${runParts.join('/')}`);
+  return parts.join(';');
+}
+
+function tableRevisionSignature(block: TableBlock): string {
+  const parts: string[] = [];
+  if (block.tblPrChange?.length) parts.push(`tp:${block.tblPrChange[0]?.info?.id ?? ''}`);
+  if (block.tblGridChange) parts.push(`tg:${block.tblGridChange.revisionId}`);
+  const rowParts: string[] = [];
+  for (let ri = 0; ri < block.rows.length; ri++) {
+    const row = block.rows[ri];
+    const facts: string[] = [];
+    if (row.trackedIns) facts.push(`tins:${row.trackedIns.revisionId}`);
+    if (row.trackedDel) facts.push(`tdel:${row.trackedDel.revisionId}`);
+    if (row.trPrChange?.length) facts.push(`trc:${row.trPrChange[0]?.info?.id ?? ''}`);
+    if (row.tblPrExChange?.length) facts.push(`trex:${row.tblPrExChange[0]?.info?.id ?? ''}`);
+    for (let ci = 0; ci < row.cells.length; ci++) {
+      const cell = row.cells[ci];
+      const cellFacts: string[] = [];
+      if (cell.trackedMarker) {
+        cellFacts.push(`cm:${cell.trackedMarker.kind}:${cell.trackedMarker.info.revisionId}`);
+      }
+      if (cell.tcPrChange?.length) cellFacts.push(`tc:${cell.tcPrChange[0]?.info?.id ?? ''}`);
+      for (const inner of cell.blocks) {
+        const sig = revisionPaintSignature(inner);
+        if (sig) cellFacts.push(sig);
+      }
+      if (cellFacts.length) facts.push(`c${ci}[${cellFacts.join(',')}]`);
+    }
+    if (facts.length) rowParts.push(`r${ri}[${facts.join(',')}]`);
+  }
+  if (rowParts.length) parts.push(rowParts.join(''));
+  return parts.join(';');
+}
+
+/**
  * Compute a fingerprint string for a page that changes when its content changes.
  * Used to detect which pages need re-rendering on incremental updates.
  */
-function computePageFingerprint(page: Page): string {
+function computePageFingerprint(page: Page, blockLookup?: BlockLookup): string {
   const parts: string[] = [];
 
   // Page-level properties
@@ -110,6 +205,15 @@ function computePageFingerprint(page: Page): string {
       fp += `,fl:${frag.fromLine},tl:${frag.toLine}`;
     } else if (frag.kind === 'table') {
       fp += `,fr:${frag.fromRow},tr:${frag.toRow}`;
+    }
+
+    // Revision cues are painted per fragment from the block, never from the
+    // measured geometry — pull them from the lookup so a marker toggle whose
+    // layout is unchanged still repaints its page.
+    const block = blockLookup?.get(String(frag.blockId))?.block;
+    if (block) {
+      const rev = revisionPaintSignature(block);
+      if (rev) fp += `,rv:${rev}`;
     }
 
     parts.push(fp);
@@ -284,7 +388,7 @@ export function renderPages(
     // Compute new fingerprints
     const newFingerprints: string[] = [];
     for (const page of pages) {
-      newFingerprints.push(computePageFingerprint(page));
+      newFingerprints.push(computePageFingerprint(page, options.blockLookup));
     }
 
     // If total page count changed, NUMPAGES fields in headers/footers are stale.
@@ -405,7 +509,7 @@ export function renderPages(
 
   for (let i = 0; i < pages.length; i++) {
     const page = pages[i];
-    fingerprints.push(computePageFingerprint(page));
+    fingerprints.push(computePageFingerprint(page, options.blockLookup));
 
     if (!useVirtualization) {
       // Small document: render all pages eagerly

@@ -36,16 +36,17 @@ import {
 import type { TrackedChangeEntry } from '../components/sidebar/sidebarUtils';
 
 /**
- * Host-facing comment lifecycle callbacks (the `onComment*` props). Shared with
- * `useCommentLifecycle`. The granular callbacks fire on the matching UI action;
- * `onCommentsChange` fires with the full array on every comment mutation.
+ * Host-facing comment lifecycle callbacks (the granular `onComment*` props).
+ * Shared with `useCommentLifecycle`. Each fires on the matching UI action; the
+ * full-array `onCommentsChange` notification is wired to the `comments` ref
+ * itself (see `useControllableComments`), so every mutation reports there —
+ * including the ones that never reach these granular callbacks.
  */
 export interface CommentCallbacks {
   onCommentAdd?: (comment: Comment) => void;
   onCommentResolve?: (comment: Comment) => void;
   onCommentDelete?: (comment: Comment) => void;
   onCommentReply?: (reply: Comment, parent: Comment) => void;
-  onCommentsChange?: (comments: Comment[]) => void;
 }
 
 export interface UseCommentManagementOptions {
@@ -84,17 +85,29 @@ export function useCommentManagement(opts: UseCommentManagementOptions) {
   /** Current author name for UI-created comments/changes, defaulting to 'User'. */
   const resolveAuthor = () => unref(opts.author) ?? 'User';
 
-  /** Publish the comment array to the ref and notify the host (onCommentsChange). */
-  function commitComments(list: Comment[]) {
-    opts.comments.value = list;
-    opts.commentCallbacks?.onCommentsChange?.(list);
+  /**
+   * Publish the next comment array: mirror it into the document model and write
+   * it through the `comments` ref (the `comments` prop when the host controls
+   * it, else editor-owned state), which emits `onCommentsChange`.
+   *
+   * Mutations derive their next array from the current comment list rather than
+   * from the document's copy, so threads that live only in host-owned metadata
+   * are never dropped by an edit.
+   */
+  function commitComments(next: Comment[]) {
+    const doc = opts.getDocument();
+    if (doc?.package?.document) doc.package.document.comments = next;
+    opts.comments.value = next;
   }
 
   /** Seed the shared allocator above every ID currently in the document. */
   function seedAllocator() {
+    // Seed above the controlled (`comments` prop) list as well: a thread can
+    // exist only in host-owned metadata, and reusing its id would corrupt the
+    // shared comment/revision id space.
     seedCommentAllocator(
       opts.commentIdAllocator,
-      opts.getDocument()?.package?.document?.comments,
+      [...(opts.getDocument()?.package?.document?.comments ?? []), ...opts.comments.value],
       opts.editorView.value
     );
   }
@@ -113,14 +126,12 @@ export function useCommentManagement(opts: UseCommentManagementOptions) {
     const doc = opts.getDocument();
     const view = opts.editorView.value;
     if (!doc?.package?.document || !view) return null;
-    if (!doc.package.document.comments) doc.package.document.comments = [];
 
     seedAllocator();
     const comment = addCommentToRange(view, options, opts.commentIdAllocator);
     if (!comment) return null;
 
-    doc.package.document.comments.push(comment);
-    commitComments([...doc.package.document.comments]);
+    commitComments([...opts.comments.value, comment]);
     opts.showSidebar.value = true;
     opts.emit('change', doc);
     opts.contentChangeSubscribers.forEach((listener) => listener(doc));
@@ -133,11 +144,10 @@ export function useCommentManagement(opts: UseCommentManagementOptions) {
   // and fired by handleCommentReply / handleCommentResolve below.
   function replyToComment(commentId: number, text: string, author: string): number | null {
     const doc = opts.getDocument();
-    if (!doc?.package?.document?.comments) return null;
-    if (!doc.package.document.comments.some((comment) => comment.id === commentId)) return null;
+    if (!doc?.package?.document) return null;
+    if (!opts.comments.value.some((comment) => comment.id === commentId)) return null;
     const reply = createComment(text, author, commentId);
-    doc.package.document.comments.push(reply);
-    commitComments([...doc.package.document.comments]);
+    commitComments([...opts.comments.value, reply]);
     opts.emit('change', doc);
     opts.contentChangeSubscribers.forEach((listener) => listener(doc));
     return reply.id;
@@ -145,11 +155,11 @@ export function useCommentManagement(opts: UseCommentManagementOptions) {
 
   function resolveComment(commentId: number): void {
     const doc = opts.getDocument();
-    if (!doc?.package?.document?.comments) return;
-    const comment = doc.package.document.comments.find((item) => item.id === commentId);
-    if (!comment) return;
-    comment.done = true;
-    commitComments([...doc.package.document.comments]);
+    if (!doc?.package?.document) return;
+    if (!opts.comments.value.some((item) => item.id === commentId)) return;
+    commitComments(
+      opts.comments.value.map((item) => (item.id === commentId ? { ...item, done: true } : item))
+    );
     opts.emit('change', doc);
     opts.contentChangeSubscribers.forEach((listener) => listener(doc));
   }
@@ -172,41 +182,39 @@ export function useCommentManagement(opts: UseCommentManagementOptions) {
   }
 
   function handleCommentReply(commentId: number, text: string) {
-    const doc = opts.getDocument();
-    const parent = doc?.package?.document?.comments?.find((c) => c.id === commentId);
+    const parent = opts.comments.value.find((c) => c.id === commentId);
     const replyId = replyToComment(commentId, text, resolveAuthor());
     if (replyId == null || !parent) return;
-    const reply = doc?.package?.document?.comments?.find((c) => c.id === replyId);
+    const reply = opts.comments.value.find((c) => c.id === replyId);
     if (reply) opts.commentCallbacks?.onCommentReply?.(reply, parent);
   }
 
   // UI resolve wrapper: resolveComment (shared with the ref-API) fires only
   // onCommentsChange; the granular onCommentResolve is UI-only. Pass a copy so
-  // the host can't mutate the live document comment.
+  // the host can't mutate the live comment.
   function handleCommentResolve(commentId: number) {
-    const doc = opts.getDocument();
-    const comment = doc?.package?.document?.comments?.find((c) => c.id === commentId);
+    const comment = opts.comments.value.find((c) => c.id === commentId);
     resolveComment(commentId);
-    if (comment) opts.commentCallbacks?.onCommentResolve?.({ ...comment });
+    if (comment) opts.commentCallbacks?.onCommentResolve?.({ ...comment, done: true });
   }
 
   function handleCommentUnresolve(commentId: number) {
     const doc = opts.getDocument();
-    if (!doc?.package?.document?.comments) return;
-    const c = doc.package.document.comments.find((c) => c.id === commentId);
-    if (c) c.done = false;
-    commitComments([...doc.package.document.comments]);
+    if (!doc?.package?.document) return;
+    if (!opts.comments.value.some((c) => c.id === commentId)) return;
+    commitComments(
+      opts.comments.value.map((c) => (c.id === commentId ? { ...c, done: false } : c))
+    );
     opts.emit('change', doc);
   }
 
   function handleCommentDelete(commentId: number) {
     const doc = opts.getDocument();
-    if (!doc?.package?.document?.comments) return;
-    const target = doc.package.document.comments.find((c) => c.id === commentId);
-    doc.package.document.comments = doc.package.document.comments.filter(
-      (c) => c.id !== commentId && c.parentId !== commentId
+    if (!doc?.package?.document) return;
+    const target = opts.comments.value.find((c) => c.id === commentId);
+    commitComments(
+      opts.comments.value.filter((c) => c.id !== commentId && c.parentId !== commentId)
     );
-    commitComments([...doc.package.document.comments]);
     if (target) opts.commentCallbacks?.onCommentDelete?.(target);
     opts.emit('change', doc);
   }
@@ -331,11 +339,9 @@ export function useCommentManagement(opts: UseCommentManagementOptions) {
   function handleTrackedChangeReply(revisionId: number, text: string) {
     const doc = opts.getDocument();
     if (!doc?.package?.document) return;
-    if (!doc.package.document.comments) doc.package.document.comments = [];
 
     const comment = createComment(text, resolveAuthor(), revisionId);
-    doc.package.document.comments.push(comment);
-    commitComments([...doc.package.document.comments]);
+    commitComments([...opts.comments.value, comment]);
     opts.emit('change', doc);
   }
 

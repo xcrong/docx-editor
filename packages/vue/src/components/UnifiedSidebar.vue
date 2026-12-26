@@ -71,6 +71,16 @@
             @reject-by-id="(rev: number) => $emit('reject-change-by-id', rev)"
             @reply="(rev: number, text: string) => $emit('tracked-change-reply', rev, text)"
           />
+          <!-- Host-contributed (`pluginSidebarItems`) item: the plugin owns the
+               card content via its `render(props)` VNode function. Same slot,
+               same collision pass as the built-in cards. -->
+          <PluginSidebarCard
+            v-else-if="item.kind === 'plugin'"
+            :item="item.plugin"
+            :is-expanded="expandedId === item.id"
+            :on-toggle-expand="() => toggleExpanded(item.id)"
+            :measure-ref="getMeasureRef(item.id)"
+          />
         </div>
       </template>
     </div>
@@ -80,13 +90,23 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import type { Comment } from '@xcrong/docx-editor-core/types/content';
+import type { RenderedDomContext } from '@xcrong/docx-editor-core/plugin-api';
 import type { TrackedChangeEntry } from './sidebar/sidebarUtils';
 import CommentCard from './sidebar/CommentCard.vue';
 import ResolvedCommentMarker from './sidebar/ResolvedCommentMarker.vue';
 import TrackedChangeCard from './sidebar/TrackedChangeCard.vue';
 import AddCommentCard from './sidebar/AddCommentCard.vue';
+import PluginSidebarCard from './sidebar/PluginSidebarCard';
+import {
+  mergePluginSidebarItems,
+  type PluginSidebarRailItem,
+  type SidebarRailItem,
+} from './sidebar/mergeSidebarItems';
 import { useCommentSidebarItems } from '../composables/useCommentSidebarItems';
 import { resolveItemPositions } from './sidebar/resolveItemPositions';
+import { domContextAnchorY } from './sidebar/domContextAnchor';
+import type { VueSidebarItem } from '../plugin-api/types';
+import { createRenderedDomContext } from '@xcrong/docx-editor-core/plugin-api/RenderedDomContext';
 
 import {
   SIDEBAR_DOCUMENT_SHIFT,
@@ -109,6 +129,13 @@ const props = defineProps<{
    * missing here (unrendered virtualized pages anchor via this map).
    */
   engineAnchorPositions?: Map<string, number>;
+  /**
+   * Host-supplied rendered DOM context (React's `pluginRenderedDomContext`).
+   * Last-resort anchor source: fills keys neither the painted-DOM sweep
+   * below nor `engineAnchorPositions` can place — the same DOM stage
+   * core's `resolveItemPositions` runs for React's sidebar.
+   */
+  renderedDomContext?: RenderedDomContext | null;
   /** Controlled expand: when set, overrides local click toggling.
    *  Used by DocxEditor to auto-expand cards when the cursor
    *  lands on a commented / tracked span (mirrors React
@@ -118,6 +145,12 @@ const props = defineProps<{
    *  AddCommentCard should anchor — mirrors React's
    *  addCommentYPosition pass-through. Null = top of rail. */
   addCommentYPosition?: number | null;
+  /**
+   * Sidebar items contributed by plugins (mirrors React's
+   * `pluginSidebarItems`). Merged after the comment/tracked-change items
+   * and laid out through the same `resolveItemPositions` collision pass.
+   */
+  pluginSidebarItems?: VueSidebarItem[];
 }>();
 
 const emit = defineEmits<{
@@ -174,13 +207,18 @@ function onSidebarMouseDown(e: MouseEvent) {
 // Single source of truth for the item list — shared with React via
 // the same-named composable. Comments, tracked changes AND the
 // add-comment input all live here, so they go through one layout pass.
-const items = useCommentSidebarItems({
+// Host-contributed plugin items are merged after them (mirrors React's
+// `allSidebarItems`), so they join the same collision pass.
+const commentItems = useCommentSidebarItems({
   comments: computed(() => props.comments),
   trackedChanges: computed(() => props.trackedChanges),
   showResolved: computed(() => props.showResolved ?? false),
   isAddingComment: computed(() => props.isAddingComment ?? false),
   addCommentYPosition: computed(() => props.addCommentYPosition ?? null),
 });
+const items = computed<SidebarRailItem[]>(() =>
+  mergePluginSidebarItems(commentItems.value, props.pluginSidebarItems)
+);
 
 // Resolved Y per item id. Recomputed on tick changes (manual recompute,
 // ResizeObserver firing, watch on items length). Falls back to stacked
@@ -310,6 +348,35 @@ function computePositions() {
       if (y != null) anchorPositions.set(item.anchorKey, y);
     }
   }
+  // Host-supplied DOM context last: items whose anchor neither the painted
+  // sweep nor the engine map could place. Mirrors React's sidebar, where
+  // `renderedDomContext` is the DOM fallback stage of resolveItemPositions.
+  const domContext = props.renderedDomContext ?? null;
+  if (domContext) {
+    for (const item of list) {
+      if (!item.anchorKey || anchorPositions.has(item.anchorKey)) continue;
+      const y = domContextAnchorY(domContext, item.anchorPos, container.scrollTop);
+      if (y != null) anchorPositions.set(item.anchorKey, y);
+    }
+  }
+
+  // Plugin items anchor by PM position. React resolves these through the
+  // `renderedDomContext` stage of `resolveItemPositions`; when the host didn't
+  // supply that prop, build the same core context off the pages container and
+  // file the rect under the item's anchor key (same coords as `anchorY` above).
+  const domAnchorItems = list.filter(
+    (item): item is PluginSidebarRailItem =>
+      item.kind === 'plugin' && item.fixedY == null && !anchorPositions.has(item.anchorKey)
+  );
+  if (domAnchorItems.length > 0) {
+    const localDomContext = createRenderedDomContext(container, 1);
+    for (const item of domAnchorItems) {
+      const rects = localDomContext.getRectsForRange(item.anchorPos, item.anchorPos + 1);
+      if (rects.length > 0) {
+        anchorPositions.set(item.anchorKey, rects[0].y + container.scrollTop);
+      }
+    }
+  }
 
   // Card-height lookup: also batched into one querySelectorAll.
   const cardHeights = new Map<string, number>();
@@ -375,7 +442,9 @@ const expandedHighlightCss = computed(() => {
     const parts = id.split('-');
     const revId = parts[1];
     const item = items.value.find((s) => s.id === id);
-    const insRev = item?.change?.insertionRevisionId ?? Number(revId);
+    const insRev =
+      (item?.kind === 'tracked-change' ? item.change?.insertionRevisionId : undefined) ??
+      Number(revId);
     return `
       .paged-editor__pages .docx-insertion[data-revision-id="${insRev}"] { background-color: rgba(52, 168, 83, 0.2) !important; border-bottom: 2px solid #2e7d32 !important; }
       .paged-editor__pages .docx-deletion[data-revision-id="${revId}"] { background-color: rgba(211, 47, 47, 0.2) !important; text-decoration-thickness: 2px !important; }
@@ -405,6 +474,23 @@ const asideStyle = computed(() => {
     opacity: hasPositions ? 1 : 0,
   };
 });
+
+// React hands each plugin item a `measureRef` so the plugin can register
+// its card element for height measurement (UnifiedSidebar.tsx getMeasureRef).
+// Vue measures the `[data-card-id]` slot itself through computePositions +
+// a slot ResizeObserver, so the callback only has to schedule a recompute
+// once the element lands (or unmounts). Stable per id so a re-render passes
+// the same ref identity and Vue doesn't re-bind the element.
+const measureRefs = new Map<string, (el: HTMLElement | null) => void>();
+
+function getMeasureRef(id: string) {
+  let fn = measureRefs.get(id);
+  if (!fn) {
+    fn = (_el: HTMLElement | null) => recompute();
+    measureRefs.set(id, fn);
+  }
+  return fn;
+}
 
 function cardSlotStyle(id: string) {
   const y = resolvedY.value.get(id);
@@ -455,6 +541,7 @@ watch(
     props.isAddingComment,
     props.addCommentYPosition,
     props.engineAnchorPositions,
+    props.renderedDomContext,
   ],
   () => recompute(),
   { immediate: true }

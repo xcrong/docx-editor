@@ -77,6 +77,42 @@ function vmlLengthToPx(raw: string | undefined): number | undefined {
   }
 }
 
+/**
+ * Read a VML fraction (VgFraction) as a 0..1 ratio. VML allows three spellings
+ * for the same thing: a decimal (".5"), a percentage ("50%"), or a
+ * 1/65536-th fixed point with a trailing `f` ("32768f" = 0.5) — ECMA-376 Part 4
+ * §v:fill says so for `opacity`, and Word itself writes the `f` form for
+ * `v:imagedata` gain/blacklevel. `parseFloat` alone reads the percent and
+ * fixed-point forms as 50 / 32768, i.e. always opaque. Returns undefined when
+ * the value isn't a number.
+ */
+function parseVmlFraction(raw: string | null | undefined): number | undefined {
+  if (!raw) return undefined;
+  const v = raw.trim();
+  const unit = v.charAt(v.length - 1).toLowerCase();
+  const digits = unit === '%' || unit === 'f' ? v.slice(0, -1) : v;
+  const n = parseFloat(digits);
+  if (isNaN(n)) return undefined;
+  if (unit === '%') return n / 100;
+  if (unit === 'f') return n / 65536;
+  return n;
+}
+
+/**
+ * Does a `v:imagedata` carry the washout fingerprint Word writes on picture
+ * watermarks (gain < 1 and/or blacklevel > 0)? Attribute names are read under
+ * both the plain and the `o:`-prefixed spelling so the recognition test and the
+ * extracted `washout` flag can never disagree.
+ */
+function hasImageWashout(imagedata: XmlElement): boolean {
+  return (
+    getAttribute(imagedata, null, 'gain') != null ||
+    getAttribute(imagedata, 'o', 'gain') != null ||
+    getAttribute(imagedata, null, 'blacklevel') != null ||
+    getAttribute(imagedata, 'o', 'blacklevel') != null
+  );
+}
+
 const PX_PER_EMU = 914400 / 96;
 
 /** Resolve a header-relative image rId to a renderable data URL + media path. */
@@ -127,15 +163,7 @@ export function isWatermarkShape(shape: XmlElement, idLower: string): boolean {
   const imagedata = getChildElements(shape).find(
     (c) => c.name === 'v:imagedata' || c.name?.endsWith(':imagedata')
   );
-  if (
-    imagedata &&
-    (getAttribute(imagedata, null, 'gain') ||
-      getAttribute(imagedata, 'o', 'gain') ||
-      getAttribute(imagedata, null, 'blacklevel'))
-  ) {
-    return true;
-  }
-  return false;
+  return imagedata != null && hasImageWashout(imagedata);
 }
 
 /**
@@ -184,10 +212,11 @@ export function extractWatermark(
           .replace(/^&quot;|&quot;$/g, '')
           .trim() || 'Calibri';
 
-      // Semitransparent: Word emits <v:fill opacity=".5"/> when checked.
+      // Semitransparent: Word emits <v:fill opacity=".5"/> when checked; the
+      // attribute is a VML fraction, so "50%" / "32768f" mean the same thing.
       const fill = children.find((c) => c.name === 'v:fill' || c.name?.endsWith(':fill'));
-      const opacityRaw = fill ? getAttribute(fill, null, 'opacity') : null;
-      const semitransparent = opacityRaw != null && parseFloat(opacityRaw) < 1;
+      const opacity = parseVmlFraction(fill ? getAttribute(fill, null, 'opacity') : null);
+      const semitransparent = opacity != null && opacity < 1;
 
       return {
         kind: 'text',
@@ -212,9 +241,7 @@ export function extractWatermark(
       const { dataUrl, mediaPath, contentType } = resolveWatermarkImage(rId, rels, media);
 
       // Washout: Word sets gain (<1) and blacklevel (>0) on the imagedata.
-      const gain = getAttribute(imagedata, null, 'gain');
-      const blacklevel = getAttribute(imagedata, null, 'blacklevel');
-      const washout = gain != null || blacklevel != null;
+      const washout = hasImageWashout(imagedata);
 
       const widthPx = vmlLengthToPx(shapeStyle['width']);
       const heightPx = vmlLengthToPx(shapeStyle['height']);

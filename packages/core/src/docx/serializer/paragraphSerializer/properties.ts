@@ -3,8 +3,13 @@
  * indentation, numbering, frame. Used by serializeParagraphFormatting.
  */
 
-import type { ParagraphFormatting, TabStop, ShadingProperties } from '../../../types/document';
-import { intAttr } from '../xmlUtils';
+import type {
+  ParagraphFormatting,
+  TabStop,
+  ShadingProperties,
+  TrackedChangeInfo,
+} from '../../../types/document';
+import { intAttr, serializeTrackedChangeAttrs } from '../xmlUtils';
 import { serializeBorder } from '../borderSerializer';
 
 const BORDER_SIDES = ['top', 'left', 'bottom', 'right', 'between', 'bar'] as const;
@@ -156,18 +161,29 @@ export function serializeIndentation(formatting: ParagraphFormatting): string {
 
 /**
  * Serialize numbering properties (w:numPr)
+ *
+ * `numPrIns` is a tracked list-assignment insertion (`<w:numPr><w:ins/>`,
+ * CT_NumPr, wml.xsd:1004). `ins` is the LAST child of `numPr` per the
+ * schema sequence `(ilvl?, numId?, ins?)`, so it is appended after both.
  */
-export function serializeNumbering(numPr: ParagraphFormatting['numPr']): string {
-  if (!numPr) return '';
+export function serializeNumbering(
+  numPr: ParagraphFormatting['numPr'],
+  numPrIns?: TrackedChangeInfo
+): string {
+  if (!numPr && !numPrIns) return '';
 
   const parts: string[] = [];
 
-  if (numPr.ilvl !== undefined) {
+  if (numPr?.ilvl !== undefined) {
     parts.push(`<w:ilvl w:val="${intAttr(numPr.ilvl)}"/>`);
   }
 
-  if (numPr.numId !== undefined) {
+  if (numPr?.numId !== undefined) {
     parts.push(`<w:numId w:val="${intAttr(numPr.numId)}"/>`);
+  }
+
+  if (numPrIns) {
+    parts.push(`<w:ins ${serializeTrackedChangeAttrs(numPrIns)}/>`);
   }
 
   if (parts.length === 0) return '';

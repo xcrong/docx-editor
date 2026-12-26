@@ -5,7 +5,7 @@
  */
 
 import type { Run } from './run';
-import type { Hyperlink, SimpleField, ComplexField, BookmarkStart, BookmarkEnd } from './link';
+import type { Hyperlink, SimpleField, ComplexField, BlockMarker } from './link';
 import type { MathEquation } from './math';
 import type { BlockContent } from './section';
 
@@ -136,15 +136,15 @@ export interface BlockSdt {
   /** Block content inside the control */
   content: BlockContent[];
   /**
-   * Block-level bookmark markers that sit as direct children of the parent
+   * Block-level markers that sit as direct children of the parent
    * block container immediately BEFORE this control's `w:sdt`, i.e.
    * `<w:bookmarkStart/><w:sdt>`. See {@link Paragraph.leadingBlockMarkers}.
    */
-  leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+  leadingBlockMarkers?: BlockMarker[];
   /**
-   * Block-level bookmark markers that sit immediately AFTER this control's
+   * Block-level markers that sit immediately AFTER this control's
    * `w:sdt` (e.g. `<w:sdt></w:sdt><w:bookmarkEnd/>`). See
    * {@link Paragraph.leadingBlockMarkers}.
    */
-  trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+  trailingBlockMarkers?: BlockMarker[];
 }

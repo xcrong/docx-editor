@@ -8,7 +8,14 @@
 import type { ParagraphFormatting } from '../formatting';
 import type { ListRendering } from '../lists';
 import type { Run } from './run';
-import type { Hyperlink, BookmarkStart, BookmarkEnd, SimpleField, ComplexField } from './link';
+import type {
+  Hyperlink,
+  BookmarkStart,
+  BookmarkEnd,
+  BlockMarker,
+  SimpleField,
+  ComplexField,
+} from './link';
 import type { InlineSdt } from './sdt';
 import type { CommentRangeStart, CommentRangeEnd } from './comment';
 import type {
@@ -20,6 +27,8 @@ import type {
   MoveFromRangeEnd,
   MoveToRangeStart,
   MoveToRangeEnd,
+  CustomXmlRangeStart,
+  CustomXmlRangeEnd,
   ParagraphPropertyChange,
   ParagraphMarkPropertyChange,
   TrackedChangeInfo,
@@ -52,6 +61,8 @@ export type ParagraphContent =
   | MoveFromRangeEnd
   | MoveToRangeStart
   | MoveToRangeEnd
+  | CustomXmlRangeStart
+  | CustomXmlRangeEnd
   | MathEquation;
 
 /**
@@ -96,23 +107,50 @@ export interface Paragraph {
    * `w:pPrChange`) and from run `w:rPrChange` — different schema positions.
    */
   paraRPrChange?: ParagraphMarkPropertyChange[];
+  /**
+   * Paragraph-mark move-from tracking (`<w:pPr><w:rPr><w:moveFrom/>`,
+   * `EG_ParaRPrTrackChanges`, wml.xsd:1837). Set when the pilcrow terminating
+   * this paragraph was moved away from here as the source of a move. Word
+   * treats it like `pPrDel`: accept joins this paragraph with the following
+   * one, reject clears the marker and keeps the split.
+   */
+  pPrMoveFrom?: TrackedChangeInfo;
+  /**
+   * Paragraph-mark move-to tracking (`<w:pPr><w:rPr><w:moveTo/>`). Set when
+   * the pilcrow terminating this paragraph arrived here as the destination of
+   * a move. Word treats it like `pPrIns`: accept clears the marker, reject
+   * joins this paragraph with the following one.
+   */
+  pPrMoveTo?: TrackedChangeInfo;
+  /**
+   * Tracked list-assignment insertion (`w:pPr/w:numPr/w:ins`,
+   * `CT_NumPr`, wml.xsd:1004). Set when this paragraph's numbering was
+   * applied under track changes: the list item itself reads as the accepted
+   * state (the `numPr` stays in `formatting`), and the revision rides here.
+   * Accept clears the marker and keeps the numbering; reject removes the
+   * inserted numbering — reverting to the prior `numPr` of a sibling
+   * `w:pPrChange` snapshot when the document carries one (the schema has no
+   * `numPr/del` and no prior-state child inside `w:ins`).
+   */
+  numPrIns?: TrackedChangeInfo;
   /** Paragraph content */
   content: ParagraphContent[];
   /**
-   * Block-level bookmark markers that sit as direct children of the parent
+   * Block-level markers that sit as direct children of the parent
    * block container (`w:body`/`w:tc`/`w:sdtContent`) immediately BEFORE this
    * paragraph's `w:p`, i.e. `<w:bookmarkStart/><w:p>`. OOXML allows
-   * `w:bookmarkStart`/`w:bookmarkEnd` between paragraphs; the block content
-   * model only carries paragraphs/tables/SDTs, so these markers ride on the
-   * adjacent block to survive the round trip. Side (leading vs trailing) is
-   * chosen from the marker's position so start/end nesting is preserved.
+   * `w:bookmarkStart`/`w:bookmarkEnd` and `w:customXml` open/close tags between
+   * paragraphs; the block content model only carries paragraphs/tables/SDTs,
+   * so these markers ride on the adjacent block to survive the round trip. Side
+   * (leading vs trailing) is chosen from the marker's position so start/end
+   * nesting is preserved.
    */
-  leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+  leadingBlockMarkers?: BlockMarker[];
   /**
-   * Block-level bookmark markers that sit immediately AFTER this paragraph's
+   * Block-level markers that sit immediately AFTER this paragraph's
    * `w:p` (e.g. `<w:p></w:p><w:bookmarkEnd/>`). See {@link leadingBlockMarkers}.
    */
-  trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+  trailingBlockMarkers?: BlockMarker[];
   /** Computed list rendering (if this is a list item) */
   listRendering?: ListRendering;
   /** Word's cached layout says this paragraph started on a new rendered page. */

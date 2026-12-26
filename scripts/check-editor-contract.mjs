@@ -17,26 +17,9 @@ const VUE_ONLY_PROPS = new Set([
   'showMenuBar',
 ]);
 
-const REACT_PROPS_NOT_YET_IN_VUE = new Set([
-  'onSave',
-  'onFontsLoaded',
-  'externalContent',
-  'showMarginGuides',
-  'marginGuideColor',
-  'rulerUnit',
-  'placeholder',
-  'loadingIndicator',
-  'printOptions',
-  'onCopy',
-  'onCut',
-  'onPaste',
-  'comments',
-  'onRenderedDomContextReady',
-  'pluginOverlays',
-  'pluginSidebarItems',
-  'pluginRenderedDomContext',
-  'agentPanel',
-]);
+// Every React prop is now mirrored on the Vue adapter; the allowlist stays
+// (empty) so a future staged divergence has an obvious home.
+const REACT_PROPS_NOT_YET_IN_VUE = new Set([]);
 
 function extractInterfaceBody(source, name) {
   const start = source.indexOf(`interface ${name}`);

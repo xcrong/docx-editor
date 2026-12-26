@@ -22,6 +22,8 @@ import type {
   MoveTo,
   MoveFromRangeStart,
   MoveToRangeStart,
+  CustomXmlRangeStart,
+  CustomXmlRangeEnd,
 } from '../../../types/document';
 import { serializeRun, serializeTextFormatting } from '../runSerializer';
 import { escapeXml } from '../xmlUtils';
@@ -352,6 +354,22 @@ function serializeMoveRangeStart(
 }
 
 /**
+ * Serialize a custom XML range start marker (`w:customXml*RangeStart`,
+ * `CT_TrackChange`). `w:author` is required by the schema and every value here
+ * comes from an untrusted document, so it is normalized like the `w:ins`/`w:del`
+ * serializer's author and XML-escaped; `w:date` likewise.
+ */
+function serializeCustomXmlRangeStart(marker: CustomXmlRangeStart): string {
+  const id = Number.isInteger(marker.id) && marker.id >= 0 ? marker.id : 0;
+  const authorCandidate = typeof marker.author === 'string' ? marker.author.trim() : '';
+  const author = authorCandidate.length > 0 ? authorCandidate : 'Unknown';
+  const date = typeof marker.date === 'string' ? marker.date.trim() : '';
+  const attrs = [`w:id="${id}"`, `w:author="${escapeXml(author)}"`];
+  if (date) attrs.push(`w:date="${escapeXml(date)}"`);
+  return `<w:${marker.type} ${attrs.join(' ')}/>`;
+}
+
+/**
  * Serialize a tracked change wrapper (ins/del/moveFrom/moveTo)
  */
 function serializeTrackedChange(
@@ -434,6 +452,16 @@ export function serializeParagraphContent(content: ParagraphContent): string {
       return serializeMoveRangeStart('moveToRangeStart', content as MoveToRangeStart);
     case 'moveToRangeEnd':
       return `<w:moveToRangeEnd w:id="${content.id}"/>`;
+    case 'customXmlInsRangeStart':
+    case 'customXmlDelRangeStart':
+    case 'customXmlMoveFromRangeStart':
+    case 'customXmlMoveToRangeStart':
+      return serializeCustomXmlRangeStart(content as CustomXmlRangeStart);
+    case 'customXmlInsRangeEnd':
+    case 'customXmlDelRangeEnd':
+    case 'customXmlMoveFromRangeEnd':
+    case 'customXmlMoveToRangeEnd':
+      return `<w:${(content as CustomXmlRangeEnd).type} w:id="${content.id}"/>`;
     case 'mathEquation':
       // Round-trip the raw OMML XML directly
       return content.ommlXml || '';

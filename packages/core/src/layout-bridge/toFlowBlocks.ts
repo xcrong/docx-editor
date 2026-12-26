@@ -295,14 +295,17 @@ function convertParagraphAttrs(
     }
   }
 
-  // Paragraph-mark tracked-change attrs — surface to the painter and to the
-  // measurement cache key so revised paragraphs paint their pilcrow / change
-  // bar and don't cross-pollute the cache with same-text-no-revision peers.
+  // Paragraph-mark tracked-change attrs — surface to the painter so revised
+  // paragraphs paint their pilcrow / change bar. Paint-only (they never affect
+  // measured geometry) and excluded from the measurement cache key.
   if (pmAttrs.pPrIns) attrs.pPrIns = pmAttrs.pPrIns;
   if (pmAttrs.pPrDel) attrs.pPrDel = pmAttrs.pPrDel;
+  if (pmAttrs.pPrMoveFrom) attrs.pPrMoveFrom = pmAttrs.pPrMoveFrom;
+  if (pmAttrs.pPrMoveTo) attrs.pPrMoveTo = pmAttrs.pPrMoveTo;
+  // Tracked list-assignment insertion (`w:pPr/w:numPr/w:ins`).
+  if (pmAttrs.numPrIns) attrs.numPrIns = pmAttrs.numPrIns;
   // Property-change histories ride the same reference into the block (no
-  // copy): the painter renders change bars from them in T27-03 and the
-  // measurement cache discriminates on their presence.
+  // copy): the painter renders change bars from them in T27-03.
   if (pmAttrs.pPrChange) attrs.pPrChange = pmAttrs.pPrChange;
   if (pmAttrs.paraRPrChange) attrs.paraRPrChange = pmAttrs.paraRPrChange;
   const sectPrChange = pmAttrs._sectionProperties?.sectPrChange;
@@ -324,7 +327,8 @@ function convertParagraphAttrs(
   // List-marker tracked-change state. When the numbering itself is a pending
   // revision the painter colors the marker (Word shows an inserted list item's
   // number in the change color). The numbering counts as inserted when the
-  // paragraph mark was inserted (pPrIns) or a pPrChange added it (its prior
+  // paragraph mark was inserted (pPrIns), when the numbering carries its own
+  // `w:numPr/w:ins` marker (numPrIns), or a pPrChange added it (its prior
   // snapshot had no numId); deleted when the paragraph mark is deleted.
   if (pmAttrs.numPr) {
     const pPrChange = pmAttrs.pPrChange as Array<{
@@ -332,8 +336,9 @@ function convertParagraphAttrs(
     }> | null;
     const numberingAdded =
       Array.isArray(pPrChange) && pPrChange.some((c) => !c?.previousFormatting?.numPr);
-    if (pmAttrs.pPrDel) attrs.listMarkerRevision = 'del';
-    else if (pmAttrs.pPrIns || numberingAdded) attrs.listMarkerRevision = 'ins';
+    if (pmAttrs.pPrDel || pmAttrs.pPrMoveFrom) attrs.listMarkerRevision = 'del';
+    else if (pmAttrs.pPrIns || pmAttrs.pPrMoveTo || pmAttrs.numPrIns || numberingAdded)
+      attrs.listMarkerRevision = 'ins';
   }
 
   return attrs;

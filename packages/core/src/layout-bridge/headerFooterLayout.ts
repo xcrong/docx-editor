@@ -23,7 +23,7 @@ import type { HeaderFooter, StyleDefinitions, Theme } from '../types/document';
 import type { HeaderFooterContent } from '../layout-painter/renderPage';
 import { headerFooterToProseDoc } from '../prosemirror/conversion/toProseDoc';
 import { emuToPixels } from '../utils/units';
-import { wrapsAroundText } from '../docx/wrapTypes';
+import { isHeaderFooterFloatImageRun, isHeaderFooterInFlowBlock } from './headerFooterFlow';
 import { toFlowBlocks } from './toFlowBlocks';
 import type { MeasureBlocksFn } from './footnoteLayout';
 
@@ -213,30 +213,16 @@ export function resolveHeaderFooterVisualTop(
  * OOXML semantics: Word grows the header/footer band — and shifts body text —
  * based only on the story's in-flow content. A floating/anchored object
  * (`wp:anchor` DrawingML or an absolutely-positioned VML shape, e.g. a
- * full-page letterhead anchored to the page in a header) is removed from the
- * text flow and positioned on the page; it does NOT grow the band or push the
- * body. So only inline-flow blocks count here. Anchored image *runs* inside a
- * paragraph are likewise out of flow, but they don't contribute to the
- * paragraph's measured line height, so paragraphs need no special handling.
+ * full-page letterhead anchored to the page in a header, a `<w:tblpPr>`
+ * floating table) is removed from the text flow and positioned on the page; it
+ * does NOT grow the band or push the body. The predicate is the shared
+ * {@link isHeaderFooterInFlowBlock}, so this band height, the visual bounds
+ * cursor and the painter's stacking all agree on what is in flow.
  *
  * @public
  */
 export function contributesToHeaderFooterFlowHeight(block: FlowBlock): boolean {
-  switch (block.kind) {
-    case 'paragraph':
-    case 'table':
-      return true;
-    case 'image':
-      // Inline images count; page/paragraph-anchored floats do not.
-      return !block.anchor?.isAnchored;
-    case 'textBox':
-      // Only genuinely inline text boxes count. 'float' (square/tight/through/
-      // behind/inFront) and 'block' (topAndBottom) are positioned out of the
-      // body's flow and must not push the body margin.
-      return block.displayMode === undefined || block.displayMode === 'inline';
-    default:
-      return false; // sectionBreak / pageBreak / columnBreak
-  }
+  return isHeaderFooterInFlowBlock(block);
 }
 
 function measureFlowHeight(measure: Measure | undefined): number {
@@ -275,43 +261,32 @@ export function calculateHeaderFooterVisualBounds(
       visualBottom = Math.max(visualBottom, paragraphBottomY);
 
       for (const run of block.runs) {
-        if (run.kind !== 'image' || !run.position) continue;
-        // Mirror the painter/measurer float predicate: positioned inline or
-        // topAndBottom runs stay in-flow and must not extend the visual bounds
-        // as floats.
-        if (run.displayMode !== 'float' && !wrapsAroundText(run.wrapType)) continue;
+        // Same float predicate the painter extracts runs with (`measureParagraph`
+        // skips these when measuring, so they never inflate the paragraph height).
+        if (!isHeaderFooterFloatImageRun(run)) continue;
         const runTop = resolveHeaderFooterVisualTop(run, paragraphStartY, flowHeight, metrics);
         visualTop = Math.min(visualTop, runTop);
         visualBottom = Math.max(visualBottom, runTop + run.height);
       }
 
       cursorY = paragraphBottomY;
-    } else if (block.kind === 'table' && measure.kind === 'table') {
-      const blockBottomY = cursorY + measure.totalHeight;
+    } else if (
+      (block.kind === 'table' && measure.kind === 'table') ||
+      (block.kind === 'image' && measure.kind === 'image') ||
+      (block.kind === 'textBox' && measure.kind === 'textBox')
+    ) {
+      const blockBottomY = cursorY + measureFlowHeight(measure);
       visualTop = Math.min(visualTop, cursorY);
       visualBottom = Math.max(visualBottom, blockBottomY);
-      cursorY = blockBottomY;
-    } else if (block.kind === 'image' && measure.kind === 'image') {
-      const blockBottomY = cursorY + measure.height;
-      visualTop = Math.min(visualTop, cursorY);
-      visualBottom = Math.max(visualBottom, blockBottomY);
-      // Anchored (behind/inFront) images are positioned floats: they extend the
-      // visual bounds but do NOT advance the cursor, mirroring floating text
-      // boxes below. Otherwise the band outgrows the in-flow content and a tall
-      // anchored image inflates visualBottom past flowHeight.
-      if (!block.anchor?.isAnchored) {
-        cursorY = blockBottomY;
-      }
-    } else if (block.kind === 'textBox' && measure.kind === 'textBox') {
-      const blockBottomY = cursorY + measure.height;
-      visualTop = Math.min(visualTop, cursorY);
-      visualBottom = Math.max(visualBottom, blockBottomY);
-      // A floating text box is positioned, not in-flow: it extends the visual
-      // bounds (so the band/container stays tall enough to show it) but does
-      // NOT advance the cursor, mirroring the painter (renderHeaderFooterContent)
-      // and floating tables. Otherwise the header container outgrows its actual
-      // content and the hover highlight reads taller than the header (#705/#729).
-      if (block.displayMode !== 'float') {
+      // In-flow blocks stack on the cursor; positioned ones (floating table
+      // `<w:tblpPr>`, anchored image, floating text box) only extend the bounds
+      // so a tall float isn't clipped — mirroring the painter
+      // (renderHeaderFooterContent). This is the exact predicate
+      // `contributesToHeaderFooterFlowHeight` counts, so the band height, this
+      // container extent and the painted positions can't drift apart
+      // (#705/#729/#175). A `topAndBottom` ('block') text box reserves a
+      // vertical band, so it stays in flow.
+      if (isHeaderFooterInFlowBlock(block)) {
         cursorY = blockBottomY;
       }
     }

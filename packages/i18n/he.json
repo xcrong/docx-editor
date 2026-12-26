@@ -43,16 +43,16 @@
     "save": "שמירה",
     "saveShortcut": "Ctrl+S",
     "watermark": "סימן מים",
-    "break": null,
-    "sectionBreakContinuous": null,
-    "sectionBreakNextPage": null,
-    "reviewAccept": null,
-    "reviewAcceptAll": null,
-    "reviewGroup": null,
-    "reviewNext": null,
-    "reviewPrevious": null,
-    "reviewReject": null,
-    "reviewRejectAll": null
+    "break": "מעבר",
+    "sectionBreakContinuous": "מעבר מקטע (רציף)",
+    "sectionBreakNextPage": "מעבר מקטע (עמוד הבא)",
+    "reviewAccept": "אשר שינוי",
+    "reviewAcceptAll": "אשר את כל השינויים",
+    "reviewGroup": "עקוב אחר שינויים",
+    "reviewNext": "השינוי הבא",
+    "reviewPrevious": "השינוי הקודם",
+    "reviewReject": "דחה שינוי",
+    "reviewRejectAll": "דחה את כל השינויים"
   },
   "formattingBar": {
     "groups": {
@@ -89,8 +89,8 @@
     "imageProperties": "מאפייני תמונה",
     "imagePropertiesShortcut": "מאפייני תמונה",
     "clearFormatting": "נקה עיצוב",
-    "commentsAndChanges": null,
-    "moreItems": null
+    "commentsAndChanges": "תגובות ושינויים",
+    "moreItems": "{count, plural, one {# פריט נוסף} other {# פריטים נוספים}}"
   },
   "alignment": {
     "alignLeft": "יישור לשמאל",
@@ -116,7 +116,7 @@
     "double": "כפול",
     "lineSpacingTitle": "מרחק בין שורות: {label}",
     "paragraphSpacing": "מרחק בין פסקאות",
-    "label": null
+    "label": "מרחק בין שורות"
   },
   "styles": {
     "selectAriaLabel": "בחר סגנון פסקה",
@@ -132,8 +132,8 @@
     "sansSerif": "Sans Serif",
     "serif": "Serif",
     "monospace": "Monospace",
-    "other": null,
-    "documentFonts": null
+    "other": "אחר",
+    "documentFonts": "גופנים במסמך"
   },
   "fontSize": {
     "decrease": "הקטנת גופן",
@@ -143,9 +143,9 @@
   },
   "zoom": {
     "ariaLabel": "זום: {label}",
-    "zoomIn": null,
-    "zoomLevel": null,
-    "zoomOut": null
+    "zoomIn": "הגדלת זום",
+    "zoomLevel": "רמת זום",
+    "zoomOut": "הקטנת זום"
   },
   "colorPicker": {
     "ariaLabel": "בחר צבע {type}",
@@ -619,13 +619,13 @@
       "makeCasual": "הפוך ללא רשמי",
       "custom": "מותאם אישית"
     },
-    "altText": null,
-    "clearFormatting": null,
-    "comment": null,
-    "editLink": null,
-    "insertLink": null,
-    "openLink": null,
-    "removeLink": null
+    "altText": "טקסט חלופי",
+    "clearFormatting": "נקה עיצוב",
+    "comment": "הוסף תגובה",
+    "editLink": "ערוך קישור",
+    "insertLink": "הוסף קישור",
+    "openLink": "פתח קישור",
+    "removeLink": "הסר קישור"
   },
   "documentOutline": {
     "ariaLabel": "מתווה המסמך",
@@ -633,7 +633,7 @@
     "closeTitle": "סגור מתווה",
     "title": "מתווה",
     "noHeadings": "לא נמצאו כותרות. הוסף כותרות למסמך כדי לראות אותן כאן.",
-    "untitled": null
+    "untitled": "(ללא שם)"
   },
   "sidebar": {
     "ariaLabel": "סרגל הערות"
@@ -705,7 +705,7 @@
       "gridTable4Accent5": "רשת טבלה 4 הדגשה 5",
       "gridTable4Accent6": "רשת טבלה 4 הדגשה 6"
     },
-    "selectTable": null
+    "selectTable": "בחר את כל הטבלה"
   },
   "tableAdvanced": {
     "verticalAlignment": "יישור אנכי",
@@ -867,45 +867,46 @@
     "deleteImage": "מחק תמונה",
     "imageProperties": "מאפייני תמונה",
     "rotate": "סובב",
-    "replaceImage": null
+    "replaceImage": "החלף תמונה…"
   },
   "revisions": {
-    "cellDeleted": null,
-    "cellInserted": null,
-    "cellMerged": null,
-    "cellPropertiesChanged": null,
-    "paragraphMarkDeleted": null,
-    "paragraphMarkInserted": null,
-    "paragraphPropertiesChanged": null,
-    "rowDeleted": null,
-    "rowInserted": null,
-    "rowPropertiesChanged": null,
-    "tablePropertiesChanged": null,
-    "tableDeleted": null,
-    "tableInserted": null,
-    "paragraphMarkPropertiesChanged": null,
-    "runPropertiesChanged": null,
-    "sectionPropertiesChanged": null,
-    "tableGridChanged": null,
-    "tableExceptionsChanged": null,
-    "runBaselineApplied": null,
-    "runBoldAdded": null,
-    "runBoldRemoved": null,
-    "runColorChanged": null,
-    "runDefaultValue": null,
-    "runFontChanged": null,
-    "runFontSizeChanged": null,
-    "runHighlightChanged": null,
-    "runItalicAdded": null,
-    "runItalicRemoved": null,
-    "runStrikeAdded": null,
-    "runStrikeRemoved": null,
-    "runSubscriptApplied": null,
-    "runSuperscriptApplied": null,
-    "runUnderlineAdded": null,
-    "runUnderlineRemoved": null
+    "cellDeleted": "תא נמחק",
+    "cellInserted": "תא נוסף",
+    "cellMerged": "תאים מוזגו",
+    "cellPropertiesChanged": "מאפייני תא שונו",
+    "paragraphMarkDeleted": "מעבר פסקה נמחק",
+    "paragraphMarkInserted": "מעבר פסקה נוסף",
+    "paragraphPropertiesChanged": "מאפייני פסקה שונו",
+    "rowDeleted": "שורה נמחקה",
+    "rowInserted": "שורה נוספה",
+    "rowPropertiesChanged": "מאפייני שורה שונו",
+    "tablePropertiesChanged": "מאפייני טבלה שונו",
+    "tableDeleted": "טבלה נמחקה",
+    "tableInserted": "טבלה נוספה",
+    "paragraphMarkPropertiesChanged": "מאפייני סימן הפסקה שונו",
+    "runPropertiesChanged": "מאפייני הטקסט שונו",
+    "sectionPropertiesChanged": "מאפייני המקטע שונו",
+    "tableGridChanged": "רשת הטבלה שונתה",
+    "tableExceptionsChanged": "חריגי הטבלה לשורה שונו",
+    "runBaselineApplied": "קו הבסיס הוחל",
+    "runBoldAdded": "הדגשה נוספה",
+    "runBoldRemoved": "הדגשה הוסרה",
+    "runColorChanged": "הצבע שונה מ־{from} ל־{to}",
+    "runDefaultValue": "ברירת מחדל",
+    "runFontChanged": "הגופן שונה מ־{from} ל־{to}",
+    "runFontSizeChanged": "גודל הגופן שונה מ־{from} ל־{to}",
+    "runHighlightChanged": "ההדגשה שונתה מ־{from} ל־{to}",
+    "runItalicAdded": "הטיה נוספה",
+    "runItalicRemoved": "הטיה הוסרה",
+    "runStrikeAdded": "קו חוצה נוסף",
+    "runStrikeRemoved": "קו חוצה הוסר",
+    "runSubscriptApplied": "כתב תחתי הוחל",
+    "runSuperscriptApplied": "כתב עילי הוחל",
+    "runUnderlineAdded": "קו תחתון נוסף",
+    "runUnderlineRemoved": "קו תחתון הוסר",
+    "numberingChange": null
   },
   "contentControls": {
-    "noOptions": null
+    "noOptions": "אין אפשרויות"
   }
 }

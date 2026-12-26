@@ -16,24 +16,25 @@
  * - Table column bookmarks have colFirst/colLast for column ranges
  */
 
-import type { BookmarkStart, BookmarkEnd } from '../types/document';
+import type { BookmarkStart, BookmarkEnd, BlockMarker } from '../types/document';
 import { getAttribute, parseNumericAttribute, type XmlElement } from './xmlParser';
 
 // ============================================================================
 // BLOCK-LEVEL MARKER CAPTURE
 // ============================================================================
 
-/** A block that can carry orphaned block-level bookmark markers. */
+/** A block that can carry orphaned block-level markers. */
 interface BlockMarkerCarrier {
-  leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
-  trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+  leadingBlockMarkers?: BlockMarker[];
+  trailingBlockMarkers?: BlockMarker[];
 }
 
 /**
- * Collects `w:bookmarkStart`/`w:bookmarkEnd` markers that sit as direct
- * children of a block container (`w:body`/`w:tc`/`w:sdtContent`) BETWEEN
- * block elements (paragraphs/tables/SDTs). The block content model only
- * carries paragraphs/tables/SDTs, so a marker between two paragraphs
+ * Collects `w:bookmarkStart`/`w:bookmarkEnd` markers and `w:customXml`
+ * open/close tags that sit as direct children of a block container
+ * (`w:body`/`w:tc`/`w:sdtContent`/`w:footnote`) BETWEEN block elements
+ * (paragraphs/tables/SDTs). The block content model only carries
+ * paragraphs/tables/SDTs, so a marker between two paragraphs
  * (`</w:p><w:bookmarkEnd/><w:p>`) has no home and is otherwise dropped.
  *
  * The carrier rides each contiguous run of markers on the block that
@@ -56,7 +57,7 @@ interface BlockMarkerCarrier {
  */
 export class BlockMarkerCollector {
   /** Markers seen since the last block, to attach as the next block's leading. */
-  private pending: (BookmarkStart | BookmarkEnd)[] = [];
+  private pending: BlockMarker[] = [];
   /** The most recently pushed block (fallback trailing target at container end). */
   private lastBlock: BlockMarkerCarrier | null = null;
 
@@ -65,7 +66,7 @@ export class BlockMarkerCollector {
    * position in the block stream. Markers are buffered in document order and
    * resolved to a carrier when the next block is pushed (or at finalize).
    */
-  addMarker(marker: BookmarkStart | BookmarkEnd): void {
+  addMarker(marker: BlockMarker): void {
     this.pending.push(marker);
   }
 

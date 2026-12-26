@@ -46,6 +46,8 @@
         :show-zoom-control="showZoomControl"
         :editor-mode="editorMode"
         :comments-sidebar-open="showSidebar"
+        :agent-panel="agentPanel"
+        :agent-panel-open="agentPanelOpen"
         :image-context="imageToolbarContext"
         :theme="documentTheme"
         :font-families="fontFamilies"
@@ -58,6 +60,7 @@
         @zoom-out="zoomOut"
         @zoom-set="setZoom"
         @toggle-sidebar="handleToggleSidebar"
+        @toggle-agent-panel="setAgentPanelOpen(!agentPanelOpen)"
         @mode-change="setEditorMode"
         @review-accept="handleReviewAcceptAtCursor"
         @review-reject="handleReviewRejectAtCursor"
@@ -112,7 +115,17 @@
       {{ parseError }}
     </div>
 
-    <div v-if="!isReady && !parseError" class="docx-editor-vue__loading">Loading...</div>
+    <div v-else-if="showEmptyState" class="docx-editor-vue__empty">
+      <PlaceholderSlot v-if="placeholder" :content="placeholder" />
+      <DefaultPlaceholder v-else />
+    </div>
+
+    <!-- `externalContent` treats `document` as a schema seed only; the host owns
+         the content, so there is no parse phase to show a loading indicator for. -->
+    <div v-else-if="!isReady && !externalContent" class="docx-editor-vue__loading">
+      <LoadingIndicatorSlot v-if="loadingIndicator" :content="loadingIndicator" />
+      <template v-else>Loading...</template>
+    </div>
 
     <div ref="hiddenPmRef" class="docx-editor-vue__hidden-pm paged-editor__hidden-pm" />
 
@@ -136,6 +149,7 @@
             <HorizontalRuler
               :section-props="currentSectionProps"
               :zoom="zoom"
+              :unit="rulerUnit"
               :editable="!readOnly"
               :indent-left="rulerIndents.indentLeft"
               :indent-right="rulerIndents.indentRight"
@@ -166,6 +180,7 @@
               <VerticalRuler
                 :section-props="currentSectionProps"
                 :zoom="zoom"
+                :unit="rulerUnit"
                 :editable="!readOnly"
                 @top-margin-change="handleTopMarginChange"
                 @bottom-margin-change="handleBottomMarginChange"
@@ -189,17 +204,19 @@
               :pages-container="pagesRef"
               :zoom="zoom"
               :page-width-px="pageWidthPx"
-              :sidebar-open="showSidebar"
+              :sidebar-open="sidebarOpen"
               :resolved-comment-ids="resolvedCommentIds"
               :engine-anchor-positions="engineAnchorPositions"
               @marker-click="handleMarkerClick"
             />
 
             <UnifiedSidebar
-              :is-open="showSidebar"
+              :is-open="sidebarOpen"
               :comments="comments"
               :tracked-changes="trackedChanges"
+              :plugin-sidebar-items="pluginSidebarItems"
               :engine-anchor-positions="engineAnchorPositions"
+              :rendered-dom-context="props.pluginRenderedDomContext ?? null"
               :add-comment-y-position="addCommentYPosition"
               :show-resolved="true"
               :pages-container="pagesRef"
@@ -235,40 +252,10 @@
             @remove="handleHfRemove"
           />
 
-          <!-- HF selection overlay: blue highlight rects for a drag-selected range
-               in the painted header/footer. Coords are viewport-relative (position:
-               fixed), recomputed on every HF transaction and on scroll/resize. -->
-          <div
-            v-for="(rect, i) in hfEdit ? hfSelectionRects : []"
-            :key="`hf-sel-${i}-${rect.top}-${rect.left}`"
-            class="vue-hf-sel-rect"
-            aria-hidden="true"
-            :style="{
-              position: 'fixed',
-              top: `${rect.top}px`,
-              left: `${rect.left}px`,
-              width: `${rect.width}px`,
-              height: `${rect.height}px`,
-              background: 'var(--doc-selection)',
-              pointerEvents: 'none',
-              zIndex: 9998,
-            }"
-          />
-
-          <div
-            v-if="hfEdit && hfCaretRect"
-            aria-hidden="true"
-            :style="{
-              position: 'fixed',
-              top: `${hfCaretRect.top}px`,
-              left: `${hfCaretRect.left}px`,
-              width: '2px',
-              height: `${hfCaretRect.height}px`,
-              background: '#4285f4',
-              pointerEvents: 'none',
-              zIndex: 9999,
-              animation: 'hf-caret-blink 1.06s steps(1) infinite',
-            }"
+          <HfSelectionOverlay
+            :active="hfEdit !== null"
+            :rects="hfSelectionRects"
+            :caret="hfCaretRect"
           />
 
           <ImageSelectionOverlay
@@ -281,6 +268,11 @@
             @interact-end="imageInteracting = false"
             @context-menu="handleSelectedImageContextMenu"
           />
+
+          <!-- Plugin overlays (highlights, annotations) — same slot React
+             renders: absolute inset over the pages, passive, above the image
+             selection overlay and below the decoration layer. -->
+          <PluginOverlaysLayer v-if="pluginOverlays" :content="pluginOverlays" />
 
           <DecorationLayer
             :get-view="getEditorViewForDecorations"
@@ -303,40 +295,18 @@
             <MaterialSymbol name="add_comment" :size="16" />
           </button>
 
-          <!-- Table quick-action "+" button — appears on hover near a
-             table edge. Hovering the button cancels the hide-debounce
-             so the user can actually reach it. -->
-          <button
+          <!-- Table quick-action "+" button — appears on hover near a table edge. -->
+          <TableInsertButton
             v-if="tableInsertButton && !readOnly"
-            type="button"
-            class="docx-editor-vue__table-insert-btn"
-            :style="{
-              left: tableInsertButton.x + 'px',
-              top: tableInsertButton.y + 'px',
-            }"
-            :title="
-              tableInsertButton.type === 'row' ? 'Insert row below' : 'Insert column to the right'
-            "
-            :aria-label="
-              tableInsertButton.type === 'row' ? 'Insert row below' : 'Insert column to the right'
-            "
-            @mousedown="handleTableInsertClick"
-            @mouseenter="clearTableInsertTimer"
-            @mouseleave="tableInsertButton = null"
-          >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-              <path
-                d="M6 1v10M1 6h10"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-              />
-            </svg>
-          </button>
+            :button="tableInsertButton"
+            @insert="handleTableInsertClick"
+            @hold="clearTableInsertTimer"
+            @dismiss="tableInsertButton = null"
+          />
 
           <SidebarChromeOverlay
             :overlay-mode="sidebarOverlayMode"
-            :is-open="showSidebar"
+            :is-open="sidebarOpen"
             :item-ids="sidebarItemIds"
             :active-item-id="activeSidebarItem"
             :pages-container="pagesRef"
@@ -379,6 +349,16 @@
           @close="showOutline = false"
           @navigate="handleOutlineNavigate"
         />
+
+        <!-- Agent panel (right-side dock) — always mounted when the prop is
+             set so chat state survives close/reopen. `closed={!agentPanelOpen}`
+             drives the slide / fade. Mirrors React's DocxEditorShell. -->
+        <LocalizedAgentPanel
+          v-if="agentPanel"
+          :agent-panel="agentPanel"
+          :closed="!agentPanelOpen"
+          @close="setAgentPanelOpen(false)"
+        />
       </div>
     </div>
 
@@ -419,15 +399,8 @@
 <script setup lang="ts">
 import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import type { EditorView } from 'prosemirror-view';
-import { TextSelection } from 'prosemirror-state';
 import { getSelectionInfo as getSelectionInfoImpl } from '../utils/refApiQueries';
 import { extractSelectionState } from '@xcrong/docx-editor-core/prosemirror';
-import {
-  nearestHfHostEl,
-  resolveHfOverlay,
-  type HfCaretRect,
-  type HfSelectionRect,
-} from '../utils/domQueries';
 import Toolbar from './Toolbar.vue';
 import TableToolbar from './ui/TableToolbar.vue';
 import DecorationLayer from './DecorationLayer.vue';
@@ -446,6 +419,13 @@ import VerticalRuler from './ui/VerticalRuler.vue';
 import DocxEditorMenuBar from './DocxEditor/DocxEditorMenuBar.vue';
 import DocxEditorDialogs from './DocxEditor/DocxEditorDialogs.vue';
 import DocxEditorOverlays from './DocxEditor/DocxEditorOverlays.vue';
+import { LoadingIndicatorSlot } from './DocxEditor/loadingSlot';
+import { PlaceholderSlot } from './DocxEditor/placeholderSlot';
+import DefaultPlaceholder from './DocxEditor/DefaultPlaceholder.vue';
+import PluginOverlaysLayer from './DocxEditor/PluginOverlaysLayer.vue';
+import HfSelectionOverlay from './DocxEditor/HfSelectionOverlay.vue';
+import TableInsertButton from './DocxEditor/TableInsertButton.vue';
+import LocalizedAgentPanel from './DocxEditor/LocalizedAgentPanel.vue';
 import HyperlinkPopup from './ui/HyperlinkPopup.vue';
 import type { TrackedChangeEntry } from './sidebar/sidebarUtils';
 import type { EditorMode, DocxEditorProps } from './DocxEditor/types';
@@ -467,7 +447,9 @@ import { useSidebarNavigate } from '../composables/useSidebarNavigate';
 import { useKeyboardShortcuts } from '../composables/useKeyboardShortcuts';
 import { provideDocxPortalClass } from '../composables/usePortalClass';
 import { useCommentManagement } from '../composables/useCommentManagement';
+import { useControllableComments } from '../composables/useControllableComments';
 import { useHostCallbacks } from '../composables/useHostCallbacks';
+import { useHostClipboardCallbacks } from '../composables/useHostClipboardCallbacks';
 import { useCommentLifecycle } from '../composables/useCommentLifecycle';
 import { useImageActions } from '../composables/useImageActions';
 import { useContextMenus } from '../composables/useContextMenus';
@@ -476,9 +458,11 @@ import { useSelectionSync } from '../composables/useSelectionSync';
 import { useMenuActions } from '../composables/useMenuActions';
 import { useDocumentLifecycle } from '../composables/useDocumentLifecycle';
 import { useDocxEditorRefApi } from '../composables/useDocxEditorRefApi';
+import { useHfOverlay } from '../composables/useHfOverlay';
+import { useBookmarkOptions } from '../composables/useBookmarkOptions';
 import { useControllableBoolean } from '../composables/useControllableBoolean';
+import { useAgentPanelOpen } from '../composables/useAgentPanelOpen';
 import type { Document } from '@xcrong/docx-editor-core/types/document';
-import type { Comment } from '@xcrong/docx-editor-core/types/content';
 import type { HeadingInfo } from '@xcrong/docx-editor-core/utils/headingCollector';
 import { createTranslator, provideLocale } from '../i18n';
 import { useColorMode } from '../composables/useColorMode';
@@ -495,6 +479,9 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   showHelpMenu: true,
   showMenuBar: true,
   showRuler: true,
+  rulerUnit: 'inch',
+  showMarginGuides: false,
+  marginGuideColor: undefined,
   documentName: '',
   readOnly: false,
   author: 'User',
@@ -506,9 +493,16 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   theme: null,
   colorMode: 'light',
   externalPlugins: () => [],
+  pluginRenderedDomContext: undefined,
+  // Explicit `undefined` default: the prop is optional content, not a Boolean.
+  pluginOverlays: undefined,
+  pluginSidebarItems: () => [],
+  externalContent: false,
   showZoomControl: true,
   initialZoom: 1,
   toolbarExtra: undefined,
+  loadingIndicator: undefined,
+  placeholder: undefined,
   className: '',
   style: undefined,
   showOutline: false,
@@ -516,12 +510,18 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   fontFamilies: undefined,
   watermarkPresets: undefined,
   onPrint: undefined,
+  onSave: undefined,
+  onCopy: undefined,
+  onCut: undefined,
+  onPaste: undefined,
   onOpen: undefined,
   disableFindReplaceShortcuts: false,
   renderLogo: undefined,
   onDocumentNameChange: undefined,
   documentNameEditable: true,
   renderTitleBarRight: undefined,
+  onFontsLoaded: undefined,
+  agentPanel: undefined,
 });
 
 const emit = defineEmits<{
@@ -568,12 +568,27 @@ const showSidebar = useControllableBoolean(
   () => props.commentsSidebarOpen,
   (open) => emit('comments-sidebar-open-change', open)
 );
+// The rail is open when the comments sidebar is open OR a plugin contributes
+// items — React's `sidebarOpen` is `allSidebarItems.length > 0`
+// (DocxEditor.tsx:1508), so plugin-only rails still shift/reserve space.
+const sidebarOpen = computed(
+  () => showSidebar.value || (props.pluginSidebarItems?.length ?? 0) > 0
+);
+// Controlled by `agentPanel.open` when set, else editor-owned; writes notify
+// `agentPanel.onOpenChange`. Mirrors React's DocxEditor agentPanel state.
+const { isOpen: agentPanelOpen, setOpen: setAgentPanelOpen } = useAgentPanelOpen(
+  () => props.agentPanel
+);
 const isAddingComment = ref(false);
 const activeSidebarItem = ref<string | null>(null);
-// Tree-shaped + reassigned wholesale: shallowRef avoids deep-proxying the
-// Document-shaped Comment / TrackedChange / Heading payloads. Per the
-// design's shallowRef contract (Decision 5/6) and notes/reactivity-review.md.
-const comments = shallowRef<Comment[]>([]);
+// Comment thread metadata — controlled by the `comments` prop when the host
+// passes it, else editor-owned. Writes route through `onCommentsChange`. The
+// payload is Document-shaped and reassigned wholesale, so the internal store is
+// a shallowRef (design's shallowRef contract, Decision 5/6).
+const { comments, syncComments } = useControllableComments(
+  () => props.comments,
+  (list) => props.onCommentsChange?.(list)
+);
 const trackedChanges = shallowRef<TrackedChangeEntry[]>([]);
 const outlineHeadings = shallowRef<HeadingInfo[]>([]);
 
@@ -596,6 +611,8 @@ const {
   editorView,
   isReady,
   parseError,
+  hasDocument,
+  isLoading,
   documentFonts,
   layout,
   loadBuffer,
@@ -619,6 +636,7 @@ const {
   pagesContainer: pagesRef,
   readOnly,
   getZoom: () => zoom.value || 1,
+  getOnRenderedDomContextReady: () => props.onRenderedDomContextReady,
   externalPlugins: props.externalPlugins,
   syncCoordinator,
   editorMode,
@@ -652,9 +670,23 @@ const {
 // Save path reads the SFC-owned comment list through the engine host.
 setSaveCommentsProvider(() => comments.value);
 
+// Empty state gate: no document source supplied (neither `document` nor
+// `documentBuffer`), no load in flight, and nothing loaded. A supplied source
+// keeps the loading branch until its parse settles (success → ready, failure →
+// parseError). Mirrors React's `!history.state` placeholder branch.
+const hasDocumentSource = computed(
+  () => props.document != null || props.documentBuffer != null
+);
+const showEmptyState = computed(
+  () => !hasDocument.value && !isLoading.value && !hasDocumentSource.value
+);
+
 // Host-facing comment callbacks + onEditorViewReady wiring (the `onComment*` /
 // `onEditorViewReady` props), threaded into the comment composables below.
 const { commentCallbacks } = useHostCallbacks(props, editorView);
+// The clipboard props (`onCopy` / `onCut` / `onPaste`) fire from the content
+// containers' clipboard events (#195, #196, #198).
+useHostClipboardCallbacks({ props, containers: [hiddenPmRef, pagesRef] });
 // ─── Document-state derived computed refs ─────────────────────────────────
 // Active section's properties drive the horizontal ruler (margins + indents).
 // React reads `package.document.finalSectionProperties` for the same purpose;
@@ -693,31 +725,13 @@ const styleDefinitions = computed(() => {
   void stateTick.value;
   return getDocument()?.package?.styles ?? undefined;
 });
-// HF caret + drag-selection overlay for the painted header/footer (mirror of
-// React's `applyHfOverlay`); details live in `../utils/domQueries`.
-const hfCaretRect = ref<HfCaretRect | null>(null);
-const hfSelectionRects = ref<HfSelectionRect[]>([]);
-function applyHfOverlay(view: EditorView, position: 'header' | 'footer', hostEl?: HTMLElement | null) {
-  const container = pagesRef.value;
-  if (!container) {
-    clearHfOverlay();
-    return;
-  }
-  const overlay = resolveHfOverlay(container, view, position, zoom.value || 1, document, hostEl ?? null);
-  hfCaretRect.value = overlay.caret;
-  hfSelectionRects.value = overlay.selection;
-}
-function clearHfOverlay() {
-  hfCaretRect.value = null;
-  hfSelectionRects.value = [];
-}
-
 useFontLifecycle(
   () => props.fonts,
   (err) => {
     emit('error', err);
     props.onError?.(err);
-  }
+  },
+  () => props.onFontsLoaded
 );
 
 const activeFormattingView = useActiveFormattingView({
@@ -726,84 +740,27 @@ const activeFormattingView = useActiveFormattingView({
   editorView,
 });
 
-// Registered in onMounted because `hfEdit` is destructured later in this script setup (TDZ).
-onMounted(() => {
-  setHfTransactionListener((_rId, view) => {
-    // Re-derive toolbar state against the HF selection (incl. selection-only
-    // moves the HF dispatch never reports to stateTick) — parity with React (#749).
-    stateTick.value++;
-    // Defer a frame so the painter repaints, then re-measure the painted HF rect.
-    requestAnimationFrame(() => {
-      const edit = hfEdit.value;
-      if (!edit) return;
-      applyHfOverlay(view, edit.position, edit.hostEl);
-      const hfEl = nearestHfHostEl(edit.position, edit.hostEl);
-      const viewport = pagesViewportRef.value;
-      if (!hfEl || !viewport) return;
-      const el = hfEl.getBoundingClientRect();
-      const vp = viewport.getBoundingClientRect();
-      const z = zoom.value || 1;
-      hfEdit.value = {
-        ...edit,
-        targetRect: {
-          top: (el.top - vp.top + viewport.scrollTop) / z,
-          left: (el.left - vp.left + viewport.scrollLeft) / z,
-          width: el.width / z,
-          height: el.height / z,
-        },
-      };
-    });
-  });
-  watch(
-    () => hfEdit.value,
-    (e) => {
-      if (!e) {
-        clearHfOverlay();
-        return;
-      }
-      // Collapse body PM selection + blur the body view so the user doesn't
-      // see two carets (body + header) at once and stray keystrokes can't
-      // land in the body before the HF view reclaims focus.
-      const view = editorView.value;
-      if (view) {
-        try {
-          const tr = view.state.tr.setSelection(TextSelection.create(view.state.doc, 0));
-          view.dispatch(tr);
-        } catch {
-          // selection may be invalid mid-transition; overlay is gated on
-          // `isHfEditing` so the body caret stays hidden anyway.
-        }
-        (view.dom as HTMLElement).blur?.();
-      }
-      // Force the selection overlay to re-render so the body caret disappears.
-      selectionSync.updateSelectionOverlay();
-    }
-  );
-
-  // HF caret uses position:fixed — recompute on scroll/resize so it follows the painted span.
-  let rafScroll = 0;
-  function onHfScroll() {
-    if (!hfEdit.value || rafScroll) return;
-    rafScroll = requestAnimationFrame(() => {
-      rafScroll = 0;
-      const hf = hfEdit.value;
-      if (!hf?.headerFooter) return;
-      const view = getHfPmView(hf.headerFooter);
-      if (view) applyHfOverlay(view, hf.position, hf.hostEl);
-    });
-  }
-  window.addEventListener('scroll', onHfScroll, true);
-  window.addEventListener('resize', onHfScroll);
-  onBeforeUnmount(() => {
-    if (rafScroll) cancelAnimationFrame(rafScroll);
-    window.removeEventListener('scroll', onHfScroll, true);
-    window.removeEventListener('resize', onHfScroll);
-  });
+// HF caret + drag-selection overlay + the HF transaction plumbing that keeps
+// it in sync (extracted to keep this SFC under the eslint max-lines cap).
+const { hfCaretRect, hfSelectionRects, applyHfOverlay } = useHfOverlay({
+  editorView,
+  pagesRef,
+  pagesViewportRef,
+  zoom,
+  stateTick,
+  // Deferred bindings: `hfEdit` comes from `usePagesPointer` and
+  // `updateSelectionOverlay` from `useSelectionSync`, both later in setup (#749).
+  get hfEdit() {
+    return hfEdit;
+  },
+  getHfPmView,
+  setHfTransactionListener,
+  updateSelectionOverlay: () => updateSelectionOverlay(),
 });
 
 // Sidebar-aware layout (shift/ruler/min-width; overlay keeps page centered).
 const { minLayoutWidth, pagesContainerStyle, rulerRowStyle, pageWidthPx } = useSidebarLayout({
-  showSidebar,
+  showSidebar: sidebarOpen,
   sidebarOverlayMode: () => sidebarOverlayMode.value,
   showOutline,
   showOutlineButton: () => props.showOutlineButton,
@@ -832,25 +789,8 @@ const resolvedCommentIdsKey = computed(() =>
 );
 watch(resolvedCommentIdsKey, () => reLayout());
 
-const bookmarkOptions = computed(() => {
-  void stateTick.value;
-  const view = editorView.value;
-  if (!view) return [];
-  const seen = new Set<string>();
-  const options: Array<{ name: string; label?: string }> = [];
-  view.state.doc.descendants((node) => {
-    const bookmarks = node.attrs?.bookmarks as Array<{ name?: string }> | undefined;
-    if (!bookmarks) return true;
-    for (const bookmark of bookmarks) {
-      const name = bookmark.name;
-      if (!name || name.startsWith('_') || seen.has(name)) continue;
-      seen.add(name);
-      options.push({ name, label: name });
-    }
-    return true;
-  });
-  return options.sort((a, b) => a.name.localeCompare(b.name));
-});
+// Bookmark names for the Insert > Hyperlink picker (extracted, see the composable).
+const bookmarkOptions = useBookmarkOptions({ editorView, stateTick });
 
 // One comment/revision ID allocator per editor instance (monotonic, no reuse),
 // shared by the comment lifecycle and management composables so comment and
@@ -872,6 +812,7 @@ const {
   editorView,
   getDocument,
   comments,
+  syncComments,
   trackedChanges,
   resolvedCommentIds,
   activeSidebarItem,
@@ -908,6 +849,9 @@ const {
 } = useFileIO({
   loadBuffer,
   onOpen: props.onOpen,
+  // Resolve `props.onSave` at call time so a host that swaps the callback (or
+  // passes an inline arrow) is honored rather than pinned at setup.
+  onSave: (buffer) => props.onSave?.(buffer),
   loadParsedDocument,
   getDocument,
   saveBlob,
@@ -1107,6 +1051,14 @@ const {
   openHyperlinkDialog: () => void (showHyperlink.value = true),
   startAddComment: handleStartAddComment,
   navigateToBookmark,
+  // Image copy/cut write the clipboard via `navigator.clipboard.write`, and the
+  // image / plain-text paste branches insert through a transaction, so none of
+  // them reach the container listener `useHostClipboardCallbacks` installs
+  // (#195, #196, #198). Rich-HTML paste re-dispatches a synthetic `paste`
+  // event, which that listener reports — the prop fires exactly once.
+  onCopy: () => props.onCopy?.(),
+  onCut: () => props.onCut?.(),
+  onPaste: () => props.onPaste?.(),
 });
 
 const { handleMenuAction, handleMenuTableInsert } = useMenuActions({
@@ -1132,6 +1084,7 @@ const { handleMenuAction, handleMenuTableInsert } = useMenuActions({
 useDocumentLifecycle({
   documentBuffer: () => props.documentBuffer,
   document: () => props.document,
+  externalContent: () => props.externalContent,
   loadDocumentBuffer,
   loadDocument,
   sidebarAutoOpenedRef,

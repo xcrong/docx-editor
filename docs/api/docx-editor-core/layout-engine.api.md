@@ -540,6 +540,9 @@ export type ParagraphAttrs = {
     suppressEmptyParagraphHeight?: boolean;
     pPrIns?: RevisionInfo | null;
     pPrDel?: RevisionInfo | null;
+    pPrMoveFrom?: RevisionInfo | null;
+    pPrMoveTo?: RevisionInfo | null;
+    numPrIns?: RevisionInfo | null;
     pPrChange?: ParagraphPropertyChange[] | null;
     paraRPrChange?: ParagraphMarkPropertyChange[] | null;
     sectPrChange?: SectionPropertyChange | null;

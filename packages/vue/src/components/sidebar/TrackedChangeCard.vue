@@ -83,6 +83,15 @@
           ></template
         >
       </template>
+      <template v-else-if="change.type === 'numberingChange'">
+        {{ t('revisions.numberingChange')
+        }}<template v-if="change.text"
+          >:
+          <span class="tc-card__changed"
+            >&quot;{{ truncateText(change.text) }}&quot;</span
+          ></template
+        >
+      </template>
       <template v-else-if="change.type === 'runPropertiesChanged'">
         {{ describeChange(change)
         }}<template v-if="change.text"

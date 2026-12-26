@@ -54,7 +54,8 @@ import {
  * Paragraph-level revisions follow the PM-side semantics: accept `pPrIns`
  * clears the marker (split kept); accept `pPrDel` joins with the following
  * paragraph (second paragraph's properties win); accept `pPrChange` /
- * `paraRPrChange` / `sectPrChange` clears the entry (current values win).
+ * `paraRPrChange` / `sectPrChange` clears the entry (current values win);
+ * accept `numPrIns` clears the marker and keeps the numbering.
  */
 export function acceptChange(
   body: DocumentBody,
@@ -72,7 +73,9 @@ export function acceptChange(
  * Paragraph-level revisions follow the PM-side semantics: reject `pPrIns`
  * joins with the following paragraph (second paragraph's properties win);
  * reject `pPrDel` clears the marker (split kept); reject `pPrChange` /
- * `paraRPrChange` / `sectPrChange` restores the entry's prior values.
+ * `paraRPrChange` / `sectPrChange` restores the entry's prior values;
+ * reject `numPrIns` removes the inserted numbering (reverting to a sibling
+ * `pPrChange` prior when the paragraph carries one).
  */
 export function rejectChange(
   body: DocumentBody,
@@ -86,8 +89,9 @@ export function rejectChange(
 
 /**
  * Accept all tracked changes in the body — inline and paragraph-level
- * (`pPrIns` / `pPrDel` / `pPrChange` / `paraRPrChange` / `sectPrChange`,
- * including the body-level section change). Pass `{ includeFootnotes,
+ * (`pPrIns` / `pPrDel` / `numPrIns` / `pPrChange` / `paraRPrChange` /
+ * `sectPrChange`, including the body-level section change). Pass
+ * `{ includeFootnotes,
  * includeEndnotes }` (and the `notes` stores) to also resolve changes inside
  * note bodies. Returns the total count processed.
  */

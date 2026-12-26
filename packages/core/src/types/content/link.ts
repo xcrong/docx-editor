@@ -55,6 +55,42 @@ export interface BookmarkEnd {
 }
 
 /**
+ * Block-level `w:customXml` wrapper OPEN tag.
+ *
+ * Word wraps block content (paragraphs/tables/SDTs) in `w:customXml` elements
+ * to bind it to custom XML data. The block content model has no slot for the
+ * wrapper itself, so the parser descends into the wrapper — its child blocks
+ * are modeled — and rides the open/close tags on the adjacent blocks via
+ * `leadingBlockMarkers`/`trailingBlockMarkers`, mirroring how block-level
+ * `w:bookmarkStart`/`w:bookmarkEnd` markers are carried. The serializer
+ * re-emits them in position around the wrapped blocks.
+ */
+export interface CustomXmlStart {
+  type: 'customXmlStart';
+  /**
+   * The wrapper's attributes (`w:element`, `w:uri`, …) kept verbatim so the
+   * open tag round-trips. Absent when the source had no attributes.
+   */
+  attributes?: Record<string, string>;
+}
+
+/**
+ * Block-level `w:customXml` wrapper CLOSE tag. Paired with
+ * {@link CustomXmlStart} — see its note.
+ */
+export interface CustomXmlEnd {
+  type: 'customXmlEnd';
+}
+
+/**
+ * A block-level marker that sits between block siblings in a block container
+ * and has no slot in the block content model, so it rides on the adjacent
+ * block (`leadingBlockMarkers`/`trailingBlockMarkers`) for round-trip:
+ * bookmark markers and `w:customXml` wrapper tags.
+ */
+export type BlockMarker = BookmarkStart | BookmarkEnd | CustomXmlStart | CustomXmlEnd;
+
+/**
  * Known field types
  */
 export type FieldType =

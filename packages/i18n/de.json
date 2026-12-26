@@ -43,16 +43,16 @@
     "save": "Speichern",
     "saveShortcut": "Strg+S",
     "watermark": "Wasserzeichen",
-    "break": null,
-    "sectionBreakContinuous": null,
-    "sectionBreakNextPage": null,
-    "reviewAccept": null,
-    "reviewAcceptAll": null,
-    "reviewGroup": null,
-    "reviewNext": null,
-    "reviewPrevious": null,
-    "reviewReject": null,
-    "reviewRejectAll": null
+    "break": "Umbruch",
+    "sectionBreakContinuous": "Abschnittsumbruch (fortlaufend)",
+    "sectionBreakNextPage": "Abschnittsumbruch (nächste Seite)",
+    "reviewAccept": "Änderung annehmen",
+    "reviewAcceptAll": "Alle Änderungen annehmen",
+    "reviewGroup": "Änderungen verfolgen",
+    "reviewNext": "Nächste Änderung",
+    "reviewPrevious": "Vorherige Änderung",
+    "reviewReject": "Änderung ablehnen",
+    "reviewRejectAll": "Alle Änderungen ablehnen"
   },
   "formattingBar": {
     "groups": {
@@ -133,7 +133,7 @@
     "serif": "Serif",
     "monospace": "Monospace",
     "other": "Andere",
-    "documentFonts": null
+    "documentFonts": "Dokumentschriftarten"
   },
   "fontSize": {
     "decrease": "Schriftgrad verkleinern",
@@ -619,13 +619,13 @@
       "makeCasual": "Lockerer formulieren",
       "custom": "Benutzerdefiniert"
     },
-    "altText": null,
-    "clearFormatting": null,
-    "comment": null,
-    "editLink": null,
-    "insertLink": null,
-    "openLink": null,
-    "removeLink": null
+    "altText": "Alternativtext",
+    "clearFormatting": "Formatierung löschen",
+    "comment": "Kommentar",
+    "editLink": "Link bearbeiten",
+    "insertLink": "Link einfügen",
+    "openLink": "Link öffnen",
+    "removeLink": "Link entfernen"
   },
   "documentOutline": {
     "ariaLabel": "Dokumentgliederung",
@@ -633,7 +633,7 @@
     "closeTitle": "Gliederung schließen",
     "title": "Gliederung",
     "noHeadings": "Keine Überschriften gefunden. Fügen Sie Ihrem Dokument Überschriften hinzu, um sie hier anzuzeigen.",
-    "untitled": null
+    "untitled": "(unbenannt)"
   },
   "sidebar": {
     "ariaLabel": "Anmerkungsleiste"
@@ -705,7 +705,7 @@
       "gridTable4Accent5": "Rastertabelle 4 Akzent 5",
       "gridTable4Accent6": "Rastertabelle 4 Akzent 6"
     },
-    "selectTable": null
+    "selectTable": "Gesamte Tabelle markieren"
   },
   "tableAdvanced": {
     "verticalAlignment": "Vertikale Ausrichtung",
@@ -870,42 +870,43 @@
     "replaceImage": "Bild ersetzen…"
   },
   "revisions": {
-    "cellDeleted": null,
-    "cellInserted": null,
-    "cellMerged": null,
-    "cellPropertiesChanged": null,
-    "paragraphMarkDeleted": null,
-    "paragraphMarkInserted": null,
-    "paragraphPropertiesChanged": null,
-    "rowDeleted": null,
-    "rowInserted": null,
-    "rowPropertiesChanged": null,
-    "tablePropertiesChanged": null,
-    "tableDeleted": null,
-    "tableInserted": null,
-    "paragraphMarkPropertiesChanged": null,
-    "runPropertiesChanged": null,
-    "sectionPropertiesChanged": null,
-    "tableGridChanged": null,
-    "tableExceptionsChanged": null,
-    "runBaselineApplied": null,
-    "runBoldAdded": null,
-    "runBoldRemoved": null,
-    "runColorChanged": null,
-    "runDefaultValue": null,
-    "runFontChanged": null,
-    "runFontSizeChanged": null,
-    "runHighlightChanged": null,
-    "runItalicAdded": null,
-    "runItalicRemoved": null,
-    "runStrikeAdded": null,
-    "runStrikeRemoved": null,
-    "runSubscriptApplied": null,
-    "runSuperscriptApplied": null,
-    "runUnderlineAdded": null,
-    "runUnderlineRemoved": null
+    "cellDeleted": "Zelle gelöscht",
+    "cellInserted": "Zelle eingefügt",
+    "cellMerged": "Zellen zusammengeführt",
+    "cellPropertiesChanged": "Zelleneigenschaften geändert",
+    "paragraphMarkDeleted": "Absatzumbruch gelöscht",
+    "paragraphMarkInserted": "Absatzumbruch eingefügt",
+    "paragraphPropertiesChanged": "Absatzeigenschaften geändert",
+    "rowDeleted": "Zeile gelöscht",
+    "rowInserted": "Zeile eingefügt",
+    "rowPropertiesChanged": "Zeileneigenschaften geändert",
+    "tablePropertiesChanged": "Tabelleneigenschaften geändert",
+    "tableDeleted": "Tabelle gelöscht",
+    "tableInserted": "Tabelle eingefügt",
+    "paragraphMarkPropertiesChanged": "Absatzmarkeneigenschaften geändert",
+    "runPropertiesChanged": "Zeicheneigenschaften geändert",
+    "sectionPropertiesChanged": "Abschnittseigenschaften geändert",
+    "tableGridChanged": "Tabellenraster geändert",
+    "tableExceptionsChanged": "Tabellenausnahmen für Zeile geändert",
+    "runBaselineApplied": "Grundlinie angewendet",
+    "runBoldAdded": "Fett hinzugefügt",
+    "runBoldRemoved": "Fett entfernt",
+    "runColorChanged": "Farbe geändert von {from} in {to}",
+    "runDefaultValue": "Standard",
+    "runFontChanged": "Schriftart geändert von {from} in {to}",
+    "runFontSizeChanged": "Schriftgrad geändert von {from} in {to}",
+    "runHighlightChanged": "Texthervorhebungsfarbe geändert von {from} in {to}",
+    "runItalicAdded": "Kursiv hinzugefügt",
+    "runItalicRemoved": "Kursiv entfernt",
+    "runStrikeAdded": "Durchstreichung hinzugefügt",
+    "runStrikeRemoved": "Durchstreichung entfernt",
+    "runSubscriptApplied": "Tiefstellung angewendet",
+    "runSuperscriptApplied": "Hochstellung angewendet",
+    "runUnderlineAdded": "Unterstreichung hinzugefügt",
+    "runUnderlineRemoved": "Unterstreichung entfernt",
+    "numberingChange": null
   },
   "contentControls": {
-    "noOptions": null
+    "noOptions": "Keine Optionen"
   }
 }

@@ -105,14 +105,13 @@ export interface Footnote {
    */
   content: BlockContent[];
   /**
-   * Verbatim original XML of the entire `<w:footnote>` element, captured at
-   * parse time ONLY when the note body carries a block-level construct the
-   * model still can't represent — note-level bookmarks
-   * (`w:bookmarkStart`/`w:bookmarkEnd`) or `w:customXml`. Block-level `w:sdt`
-   * is NOT a trigger: it round-trips through the model as `BlockSdt`. When
-   * present the serializer re-emits these bytes instead of rebuilding from
-   * `content`, restoring pre-#646 fidelity for the unmodeled constructs.
-   * See `parseNoteBlockContent` / `serializeNote` for the gate (#646 F3).
+   * Verbatim original XML of the entire `<w:footnote>` element. Kept as an
+   * escape hatch for a caller that needs the original bytes to win on save;
+   * the parser does NOT set it any more — note-level bookmarks
+   * (`w:bookmarkStart`/`w:bookmarkEnd`) and `w:customXml` are carried through
+   * the model (block markers) and re-serialize with the edited content (#168).
+   * When present the serializer re-emits these bytes instead of rebuilding from
+   * `content`; see `serializeNote`.
    */
   verbatimXml?: string;
 }
@@ -132,6 +131,6 @@ export interface Endnote {
    * on `Footnote.content`.
    */
   content: BlockContent[];
-  /** Verbatim original XML — see `Footnote.verbatimXml` (#646 F3). */
+  /** Verbatim original XML — see `Footnote.verbatimXml` (#168). */
   verbatimXml?: string;
 }

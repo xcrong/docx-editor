@@ -22,21 +22,22 @@ import type {
   ParagraphMarkPropertyChange,
   RunPropertyChange,
 } from '../../types/document';
-import type { RevisionInfo } from '../../types/content/trackedChange';
+import type { RevisionInfo, CustomXmlRangeKind } from '../../types/content/trackedChange';
 import type { FloatingTableProperties, TableLook } from '../../types';
-import type { BookmarkStart, BookmarkEnd } from '../../types/content/link';
+import type { BlockMarker } from '../../types/content/link';
 import type { WrapType } from '../../docx/wrapTypes';
 
 /**
- * Block-level bookmark markers (`w:bookmarkStart`/`w:bookmarkEnd`) that sit
- * between block siblings in the parent container. The block content model
- * carries only paragraphs/tables/SDTs, so these markers ride as opaque attrs
- * on the adjacent block to survive the toProseDoc → fromProseDoc round trip
- * (the serializer re-emits them via `wrapBlockMarkers`). They are invisible
- * anchors — no `toDOM`/`parseDOM` rendering. Distinct from the inline
- * `bookmarks` attr, which carries bookmarks that wrap a paragraph's runs.
+ * Block-level markers (`w:bookmarkStart`/`w:bookmarkEnd`, plus `w:customXml`
+ * wrapper open/close tags) that sit between block siblings in the parent
+ * container. The block content model carries only paragraphs/tables/SDTs, so
+ * these markers ride as opaque attrs on the adjacent block to survive the
+ * toProseDoc → fromProseDoc round trip (the serializer re-emits them via
+ * `wrapBlockMarkers`). They are invisible anchors — no `toDOM`/`parseDOM`
+ * rendering. Distinct from the inline `bookmarks` attr, which carries
+ * bookmarks that wrap a paragraph's runs.
  */
-export type BlockBookmarkMarkers = (BookmarkStart | BookmarkEnd)[];
+export type BlockBookmarkMarkers = BlockMarker[];
 
 /**
  * Paragraph node attributes - maps to ParagraphFormatting
@@ -234,6 +235,87 @@ export interface ParagraphAttrs {
    * placement (paragraph-level vs body-level) is structural.
    */
   paraRPrChange?: ParagraphMarkPropertyChange[] | null;
+
+  /**
+   * Paragraph-mark move-from tracking (`<w:pPr><w:rPr><w:moveFrom/>`).
+   * Same shape and provenance as `pPrDel` — Word treats a moved-away
+   * pilcrow like a deleted one: accept joins this paragraph with the
+   * following one, reject clears the marker and keeps the split.
+   */
+  pPrMoveFrom?: RevisionInfo | null;
+
+  /**
+   * Paragraph-mark move-to tracking (`<w:pPr><w:rPr><w:moveTo/>`). Same
+   * shape as `pPrIns` — accept clears the marker, reject joins.
+   */
+  pPrMoveTo?: RevisionInfo | null;
+
+  /**
+   * Inline move-revision range anchors (`w:moveFromRangeStart/End`,
+   * `w:moveToRangeStart/End`). These are bookmark-like markers that bracket
+   * a moved span; they have no ProseMirror node form, so they ride as a
+   * positional side-channel on the paragraph (like `bookmarks`). `at` is
+   * the paragraph text offset the marker precedes — the shared
+   * `moveRangeAnchors` helper computes and re-applies it, so the markers
+   * survive a Document → PM → Document round trip in source order with
+   * their `w:id`/`w:name` intact.
+   */
+  moveRangeMarkers?: MoveRangeMarker[] | null;
+
+  /**
+   * Inline custom XML range anchors (`w:customXmlInsRangeStart/End` and its
+   * `Del`/`MoveFrom`/`MoveTo` variants). Same positional side-channel shape as
+   * `moveRangeMarkers` — zero-width markers with no ProseMirror node form.
+   * Tier-3 fidelity: they are carried opaquely so a save never strips a third
+   * party's tracking; the markers are never authored and never accepted or
+   * rejected.
+   */
+  customXmlRangeMarkers?: CustomXmlRangeMarker[] | null;
+
+  /**
+   * Tracked list-assignment insertion (`<w:pPr><w:numPr><w:ins/>`,
+   * `CT_NumPr`, wml.xsd:1004). Same shape and provenance as `pPrIns`.
+   * `numPr` still holds the numbering, so a tracked-inserted list reads as
+   * the accepted state (Word paints the marker); accept clears this attr
+   * and keeps the numbering, reject removes the inserted numbering.
+   */
+  numPrIns?: RevisionInfo | null;
+}
+
+/**
+ * One inline custom XML range anchor, as carried on
+ * `ParagraphAttrs.customXmlRangeMarkers`. `kind` matches the OOXML element name
+ * minus the `w:` prefix. `author`/`date` are only present on the `*RangeStart`
+ * variants (`CT_TrackChange`, wml.xsd:994-1001 — these elements have no
+ * `w:name`/`w:match`); `at` is the paragraph text offset the marker precedes.
+ */
+export interface CustomXmlRangeMarker {
+  kind: `customXml${CustomXmlRangeKind}RangeStart` | `customXml${CustomXmlRangeKind}RangeEnd`;
+  /** `w:id` — shared with the paired marker. */
+  id: number;
+  /** `w:author` — only on `*RangeStart`. */
+  author?: string;
+  /** `w:date` — only on `*RangeStart`, and only when the file carried one. */
+  date?: string;
+  /** Text offset within the paragraph that the marker precedes. */
+  at: number;
+}
+
+/**
+ * One inline move-revision range anchor, as carried on
+ * `ParagraphAttrs.moveRangeMarkers`. `kind` matches the OOXML element name
+ * minus the `w:` prefix. `name` is only present on the `*RangeStart`
+ * variants (`w:name`, e.g. `move1`); `at` is the paragraph text offset the
+ * marker precedes.
+ */
+export interface MoveRangeMarker {
+  kind: 'moveFromRangeStart' | 'moveFromRangeEnd' | 'moveToRangeStart' | 'moveToRangeEnd';
+  /** `w:id` — bookmark-style id (NOT the revision id on `w:moveFrom`/`w:moveTo`). */
+  id: number;
+  /** `w:name` — only on `*RangeStart`. */
+  name?: string;
+  /** Text offset within the paragraph that the marker precedes. */
+  at: number;
 }
 
 /**

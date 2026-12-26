@@ -138,6 +138,19 @@ export function parseParagraph(
         const info = parseTrackedChangeAttrs(del);
         if (info) paragraph.pPrDel = info;
       }
+      // `<w:moveFrom/>` / `<w:moveTo/>` share the same slot in
+      // `EG_ParaRPrTrackChanges` (wml.xsd:1837) and mean "the pilcrow was
+      // moved away from / moved to this position".
+      const pPrMoveFrom = findChild(pPrRPr, 'w', 'moveFrom');
+      if (pPrMoveFrom) {
+        const info = parseTrackedChangeAttrs(pPrMoveFrom);
+        if (info) paragraph.pPrMoveFrom = info;
+      }
+      const pPrMoveTo = findChild(pPrRPr, 'w', 'moveTo');
+      if (pPrMoveTo) {
+        const info = parseTrackedChangeAttrs(pPrMoveTo);
+        if (info) paragraph.pPrMoveTo = info;
+      }
     }
     // Paragraph-mark run-property change (`w:rPrChange` inside the
     // paragraph-mark rPr — CT_ParaRPrChange, NOT the run-rPrChange path).
@@ -148,6 +161,17 @@ export function parseParagraph(
       paragraph.formatting?.runProperties
     );
     if (markChanges) paragraph.paraRPrChange = markChanges;
+
+    // Tracked list-assignment insertion (`w:pPr/w:numPr/w:ins`, CT_NumPr,
+    // wml.xsd:1004). The numbering itself already parsed into
+    // `formatting.numPr`, so the list renders as the accepted state; the
+    // marker rides a separate field so it never perturbs numPr comparisons.
+    const numPrEl = findChild(pPr, 'w', 'numPr');
+    const numPrInsEl = numPrEl ? findChild(numPrEl, 'w', 'ins') : null;
+    if (numPrInsEl) {
+      const info = parseTrackedChangeAttrs(numPrInsEl);
+      if (info) paragraph.numPrIns = info;
+    }
 
     // Check for section properties within paragraph (marks end of a section)
     const sectPr = findChild(pPr, 'w', 'sectPr');

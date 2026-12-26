@@ -30,6 +30,8 @@ import type {
 } from '../types/agentApi';
 
 import { detectVariables } from '../utils/variableDetector';
+import { iterateTableCellBlocks } from './table-traversal';
+import { collectDocumentParagraphs, isRangeInTable } from './text-utils';
 
 // ============================================================================
 // TYPES
@@ -130,11 +132,11 @@ export function buildSelectionContext(
   const { contextChars = 200, includeSuggestions = true } = options;
 
   const body = doc.package.document;
-  // Flattened document-order paragraphs: top-level paragraphs plus
-  // table-cell paragraphs (recursively, so nested tables work). Range
-  // paragraphIndex addresses this flattened list, which is what lets
-  // table selections be expressed at all — the old top-level-only filter
-  // made every table paragraph unreachable and forced inTable to false.
+  // Flattened document-order paragraphs (table-cell paragraphs expanded
+  // inline, nested tables included): range paragraphIndex addresses this
+  // list, which is what lets table selections be expressed at all — the old
+  // top-level-only filter made every table paragraph unreachable and forced
+  // inTable to false. selectionContext.ts uses the same collection.
   const { paragraphs, inTable: inTableFlags } = collectDocumentParagraphs(body);
 
   // Get the paragraph at the start of the selection
@@ -391,14 +393,10 @@ function calculateCharacterCount(body: DocumentBody): number {
  */
 function getTableWordCount(table: Table): number {
   let count = 0;
-  for (const row of table.rows) {
-    for (const cell of row.cells) {
-      for (const block of cell.content) {
-        if (block.type === 'paragraph') {
-          const text = getParagraphText(block);
-          count += countWords(text);
-        }
-      }
+  for (const block of iterateTableCellBlocks(table)) {
+    if (block.type === 'paragraph') {
+      const text = getParagraphText(block);
+      count += countWords(text);
     }
   }
   return count;
@@ -409,14 +407,10 @@ function getTableWordCount(table: Table): number {
  */
 function getTableCharacterCount(table: Table): number {
   let count = 0;
-  for (const row of table.rows) {
-    for (const cell of row.cells) {
-      for (const block of cell.content) {
-        if (block.type === 'paragraph') {
-          const text = getParagraphText(block);
-          count += text.length;
-        }
-      }
+  for (const block of iterateTableCellBlocks(table)) {
+    if (block.type === 'paragraph') {
+      const text = getParagraphText(block);
+      count += text.length;
     }
   }
   return count;
@@ -631,72 +625,6 @@ function getFormattingAtPosition(
   }
 
   return {};
-}
-
-/**
- * Flatten body content into document-order paragraphs, tracking whether
- * each paragraph lives inside a table cell.
- *
- * NOTE — addressing semantics differ from the top-level-only helpers:
- * this function's paragraphIndex is a flattened document-order index with
- * table-cell paragraphs expanded inline in document order, whereas
- * text-utils.ts getParagraphs / selectionContext.ts still treat
- * paragraphIndex as top-level-only. This is the first step of that
- * addressing-semantics migration; callers must not mix the two index spaces.
- *
- * The flattened list keeps top-level paragraphs in place for documents
- * without tables (no behavior change there) and expands cell paragraphs
- * inline in document order otherwise, so a selection index can actually
- * point at table text.
- */
-function collectDocumentParagraphs(body: DocumentBody): {
-  paragraphs: Paragraph[];
-  inTable: boolean[];
-} {
-  const paragraphs: Paragraph[] = [];
-  const inTable: boolean[] = [];
-  for (const block of body.content) {
-    if (block.type === 'paragraph') {
-      paragraphs.push(block);
-      inTable.push(false);
-    } else if (block.type === 'table') {
-      collectTableParagraphs(block, paragraphs, inTable);
-    }
-  }
-  return { paragraphs, inTable };
-}
-
-/**
- * Recursively collect paragraphs from a table's cells (nested tables included).
- *
- * Defensive ?? [] fallbacks: external DOCX input is untrusted and may carry
- * missing rows/cells/content arrays.
- */
-function collectTableParagraphs(table: Table, paragraphs: Paragraph[], inTable: boolean[]): void {
-  for (const row of table.rows ?? []) {
-    for (const cell of row.cells ?? []) {
-      for (const block of cell.content ?? []) {
-        if (block.type === 'paragraph') {
-          paragraphs.push(block);
-          inTable.push(true);
-        } else if (block.type === 'table') {
-          collectTableParagraphs(block, paragraphs, inTable);
-        }
-      }
-    }
-  }
-}
-
-/**
- * True when any paragraph covered by the range lives inside a table.
- */
-function isRangeInTable(inTableFlags: boolean[], range: Range): boolean {
-  for (let i = range.start.paragraphIndex; i <= range.end.paragraphIndex; i++) {
-    if (inTableFlags[i]) {
-      return true;
-    }
-  }
-  return false;
 }
 
 /**

@@ -299,6 +299,7 @@ export type ConvertFootnoteOptions = {
     measureBlocks: MeasureBlocksFn;
     defaultTabStopTwips?: number | null;
     noteKind?: 'footnote' | 'endnote';
+    numberFormat?: NumberFormat;
 };
 
 // @public (undocumented)
@@ -572,6 +573,9 @@ export interface Endnote {
     type: 'endnote';
     verbatimXml?: string;
 }
+
+// @public
+export const ENDNOTE_DEFAULT_NUMBER_FORMAT: NumberFormat;
 
 // @public
 export type EndnoteRefLocation = {
@@ -1166,23 +1170,26 @@ export interface PanelConfig {
 export interface Paragraph {
     content: ParagraphContent[];
     formatting?: ParagraphFormatting;
-    leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    leadingBlockMarkers?: BlockMarker[];
     listRendering?: ListRendering;
+    numPrIns?: TrackedChangeInfo;
     paraId?: string;
     paraRPrChange?: ParagraphMarkPropertyChange[];
     pPrDel?: TrackedChangeInfo;
     pPrIns?: TrackedChangeInfo;
+    pPrMoveFrom?: TrackedChangeInfo;
+    pPrMoveTo?: TrackedChangeInfo;
     propertyChanges?: ParagraphPropertyChange[];
     renderedPageBreakBefore?: boolean;
     sectionProperties?: SectionProperties;
     textId?: string;
-    trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    trailingBlockMarkers?: BlockMarker[];
     // (undocumented)
     type: 'paragraph';
 }
 
 // @public
-export type ParagraphContent = Run | Hyperlink | BookmarkStart | BookmarkEnd | SimpleField | ComplexField | InlineSdt | CommentRangeStart | CommentRangeEnd | Insertion | Deletion | MoveFrom | MoveTo | MoveFromRangeStart | MoveFromRangeEnd | MoveToRangeStart | MoveToRangeEnd | MathEquation;
+export type ParagraphContent = Run | Hyperlink | BookmarkStart | BookmarkEnd | SimpleField | ComplexField | InlineSdt | CommentRangeStart | CommentRangeEnd | Insertion | Deletion | MoveFrom | MoveTo | MoveFromRangeStart | MoveFromRangeEnd | MoveToRangeStart | MoveToRangeEnd | CustomXmlRangeStart | CustomXmlRangeEnd | MathEquation;
 
 // @public
 export interface ParagraphContext {
@@ -1479,6 +1486,9 @@ export function resetDocumentFonts(): void;
 export function resolveColor(color: ColorValue | undefined | null, theme: Theme | null | undefined, defaultColor?: string): string;
 
 // @public
+export function resolveEndnoteNumberFormat(doc: Document_2 | null | undefined): NumberFormat;
+
+// @public
 export function resolveHighlightColor(highlight: string | undefined): string;
 
 // @public
@@ -1739,10 +1749,10 @@ export interface Table {
     columnWidths?: number[];
     formatting?: TableFormatting;
     gridChange?: TableGridChange;
-    leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    leadingBlockMarkers?: BlockMarker[];
     propertyChanges?: TablePropertyChange[];
     rows: TableRow[];
-    trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    trailingBlockMarkers?: BlockMarker[];
     // (undocumented)
     type: 'table';
 }
