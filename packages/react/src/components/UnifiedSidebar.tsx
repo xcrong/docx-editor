@@ -9,6 +9,7 @@ import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import type { ReactSidebarItem, RenderedDomContext } from '../plugin-api/types';
 import { SIDEBAR_WIDTH, SIDEBAR_PAGE_GAP, SIDEBAR_DOCUMENT_SHIFT } from './sidebar/constants';
 import { resolveItemPositions } from './sidebar/resolveItemPositions';
+import { computeVisibleSidebarIds, DEFAULT_SIDEBAR_CARD_HEIGHT } from './sidebar/sidebarWindow';
 import { useTranslation } from '../i18n';
 
 export { SIDEBAR_WIDTH, SIDEBAR_PAGE_GAP, SIDEBAR_DOCUMENT_SHIFT } from './sidebar/constants';
@@ -63,6 +64,49 @@ export function UnifiedSidebar({
 
   const [positionVersion, setPositionVersion] = useState(0);
 
+  // --- Viewport windowing (issue #180) ---
+  // Only cards overlapping the scroll viewport (+ overscan) are mounted.
+  // Positions still come from the full `resolved` list so collision avoidance
+  // is unaffected. `clientHeight <= 0` disables windowing (nothing unmounts).
+  const [viewport, setViewport] = useState({ scrollTop: 0, clientHeight: 0 });
+  const viewportRef = useRef(viewport);
+  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
+
+  const cardIdForNode = useCallback((node: unknown): string | null => {
+    const el = node as HTMLElement | null | undefined;
+    if (!el || typeof el.closest !== 'function') return null;
+    const card = el.closest('[data-card-id]') as HTMLElement | null;
+    return card?.dataset?.cardId ?? null;
+  }, []);
+
+  useEffect(() => {
+    const container = editorContainerRef?.current;
+    if (!container) return;
+
+    let raf = 0;
+    const read = () => {
+      raf = 0;
+      const next = { scrollTop: container.scrollTop, clientHeight: container.clientHeight };
+      const prev = viewportRef.current;
+      if (prev.scrollTop === next.scrollTop && prev.clientHeight === next.clientHeight) return;
+      viewportRef.current = next;
+      setViewport(next);
+    };
+    const schedule = () => {
+      if (raf === 0) raf = requestAnimationFrame(read);
+    };
+
+    read();
+    container.addEventListener('scroll', schedule, { passive: true });
+    const observer = new ResizeObserver(schedule);
+    observer.observe(container);
+    return () => {
+      cancelAnimationFrame(raf);
+      container.removeEventListener('scroll', schedule);
+      observer.disconnect();
+    };
+  }, [editorContainerRef]);
+
   const resolved = useMemo(
     () =>
       resolveItemPositions(
@@ -94,6 +138,53 @@ export function UnifiedSidebar({
       knownCardsRef.current.add(r.item.id);
     }
   }, [resolved]);
+
+  // Ids to mount: cards overlapping the scroll viewport plus one viewport
+  // height of overscan. The expanded card and any card holding focus are
+  // always kept so expansion state and keyboard focus survive a scroll.
+  const visibleIds = useMemo(() => {
+    if (resolved.length === 0) return null;
+    const entries = resolved.map((r) => ({
+      id: r.item.id,
+      y: r.y,
+      height:
+        cardHeightsRef.current.get(r.item.id) ??
+        r.item.estimatedHeight ??
+        DEFAULT_SIDEBAR_CARD_HEIGHT,
+    }));
+    const keep = new Set<string>();
+    if (expandedItem) keep.add(expandedItem);
+    if (focusedItemId) keep.add(focusedItemId);
+    const activeCardId = cardIdForNode(
+      typeof document !== 'undefined' ? document.activeElement : null
+    );
+    if (activeCardId) keep.add(activeCardId);
+    return computeVisibleSidebarIds(entries, {
+      scrollTop: viewport.scrollTop,
+      clientHeight: viewport.clientHeight,
+      overscan: viewport.clientHeight,
+      keepIds: keep,
+    });
+    // `positionVersion` covers card heights (they live in a ref) — the same
+    // convention `resolved` above relies on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resolved, viewport, expandedItem, focusedItemId, positionVersion, cardIdForNode]);
+
+  // Cards that have not resolved a position stay mounted: they carry the
+  // measure ref that feeds collision avoidance on the next layout pass.
+  const renderedItems = useMemo(
+    () =>
+      visibleIds === null
+        ? items
+        : items.filter((item) => visibleIds.has(item.id) || !positionMap.has(item.id)),
+    [items, visibleIds, positionMap]
+  );
+  // Identity of the mounted set — effect deps can use it to re-measure and
+  // re-observe cards that scrolled into the window.
+  const renderedKey = useMemo(
+    () => renderedItems.map((item) => item.id).join('\u0000'),
+    [renderedItems]
+  );
 
   // Re-measure card heights and bump positionVersion only if anything
   // changed, so the collision-avoidance useMemo re-runs with real sizes.
@@ -136,11 +227,12 @@ export function UnifiedSidebar({
     return () => observer.disconnect();
   }, [editorContainerRef]);
 
-  // Re-measure on expand/collapse so collision avoidance uses up-to-date sizes.
+  // Re-measure on expand/collapse and whenever the mounted set changes
+  // (cards scrolling into the window) so collision avoidance uses real sizes.
   useEffect(() => {
     const raf = requestAnimationFrame(remeasureAll);
     return () => cancelAnimationFrame(raf);
-  }, [expandedItem, remeasureAll]);
+  }, [expandedItem, renderedKey, remeasureAll]);
 
   // Watch all cards for ongoing size changes (font loads, wrap shifts,
   // typing in a reply input). Previously only the expanded card was
@@ -170,7 +262,7 @@ export function UnifiedSidebar({
       cancelAnimationFrame(rafId);
       observer.disconnect();
     };
-  }, [expandedItem, items.length]);
+  }, [expandedItem, items.length, renderedKey]);
 
   const getMeasureRef = useCallback((itemId: string): ((el: HTMLDivElement | null) => void) => {
     let fn = measureRefsRef.current.get(itemId);
@@ -181,7 +273,9 @@ export function UnifiedSidebar({
           cardHeightsRef.current.set(itemId, el.offsetHeight);
         } else {
           cardElsRef.current.delete(itemId);
-          cardHeightsRef.current.delete(itemId);
+          // Keep the last measured height: a card unmounts because it left the
+          // scroll window, and its height must survive so the resolved
+          // positions do not shift when it scrolls back in.
         }
       };
       measureRefsRef.current.set(itemId, fn);
@@ -222,9 +316,14 @@ export function UnifiedSidebar({
         transition: 'opacity 0.15s ease',
       }}
       onMouseDown={(e) => e.stopPropagation()}
+      onFocus={(e) => setFocusedItemId(cardIdForNode(e.target))}
+      onBlur={(e) => {
+        const id = cardIdForNode(e.target);
+        setFocusedItemId((current) => (current === id ? null : current));
+      }}
     >
       <div style={{ position: 'relative' }}>
-        {items.map((item) => {
+        {renderedItems.map((item) => {
           const yPos = positionMap.get(item.id);
           const isExpanded = expandedItem === item.id;
           const isKnown = knownCardsRef.current.has(item.id);
