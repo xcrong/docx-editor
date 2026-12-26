@@ -295,16 +295,15 @@ function convertParagraphAttrs(
     }
   }
 
-  // Paragraph-mark tracked-change attrs — surface to the painter and to the
-  // measurement cache key so revised paragraphs paint their pilcrow / change
-  // bar and don't cross-pollute the cache with same-text-no-revision peers.
+  // Paragraph-mark tracked-change attrs — surface to the painter so revised
+  // paragraphs paint their pilcrow / change bar. Paint-only (they never affect
+  // measured geometry) and excluded from the measurement cache key.
   if (pmAttrs.pPrIns) attrs.pPrIns = pmAttrs.pPrIns;
   if (pmAttrs.pPrDel) attrs.pPrDel = pmAttrs.pPrDel;
   if (pmAttrs.pPrMoveFrom) attrs.pPrMoveFrom = pmAttrs.pPrMoveFrom;
   if (pmAttrs.pPrMoveTo) attrs.pPrMoveTo = pmAttrs.pPrMoveTo;
   // Property-change histories ride the same reference into the block (no
-  // copy): the painter renders change bars from them in T27-03 and the
-  // measurement cache discriminates on their presence.
+  // copy): the painter renders change bars from them in T27-03.
   if (pmAttrs.pPrChange) attrs.pPrChange = pmAttrs.pPrChange;
   if (pmAttrs.paraRPrChange) attrs.paraRPrChange = pmAttrs.paraRPrChange;
   const sectPrChange = pmAttrs._sectionProperties?.sectPrChange;
