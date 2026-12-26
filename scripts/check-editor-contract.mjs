@@ -23,7 +23,6 @@ const REACT_PROPS_NOT_YET_IN_VUE = new Set([
   'externalContent',
   'showMarginGuides',
   'marginGuideColor',
-  'rulerUnit',
   'placeholder',
   'loadingIndicator',
   'printOptions',

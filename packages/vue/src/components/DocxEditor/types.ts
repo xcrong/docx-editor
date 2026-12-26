@@ -46,6 +46,8 @@ export interface DocxEditorProps {
   showMenuBar?: boolean;
   /** Whether to show page rulers. */
   showRuler?: boolean;
+  /** Unit for ruler display (default: 'inch') */
+  rulerUnit?: 'inch' | 'cm';
   /** Document name shown in the title bar. */
   documentName?: string;
   /** Whether the editor is read-only. */

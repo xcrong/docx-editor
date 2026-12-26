@@ -136,6 +136,7 @@
             <HorizontalRuler
               :section-props="currentSectionProps"
               :zoom="zoom"
+              :unit="rulerUnit"
               :editable="!readOnly"
               :indent-left="rulerIndents.indentLeft"
               :indent-right="rulerIndents.indentRight"
@@ -166,6 +167,7 @@
               <VerticalRuler
                 :section-props="currentSectionProps"
                 :zoom="zoom"
+                :unit="rulerUnit"
                 :editable="!readOnly"
                 @top-margin-change="handleTopMarginChange"
                 @bottom-margin-change="handleBottomMarginChange"
@@ -495,6 +497,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   showHelpMenu: true,
   showMenuBar: true,
   showRuler: true,
+  rulerUnit: 'inch',
   documentName: '',
   readOnly: false,
   author: 'User',
