@@ -288,6 +288,34 @@ Like React, the built-in `File > Open` item and Cmd/Ctrl+O load a picked `.docx`
 
 `on-open` is useful when a collaborative binding owns the document state. Omit it to keep the built-in local load.
 
+### Plugins
+
+`:plugin-sidebar-items` mirrors React's `pluginSidebarItems`. Pass `VueSidebarItem[]` and each item renders its own card through the item's `render(props)` VNode function, anchored in the same rail and laid out through the same collision pass as the comment and tracked-change cards:
+
+```vue
+<script setup lang="ts">
+import { h } from 'vue';
+import { DocxEditor } from '@xcrong/docx-editor-vue';
+import type { VueSidebarItem } from '@xcrong/docx-editor-vue/plugin-api';
+
+const items: VueSidebarItem[] = [
+  {
+    id: 'tag-summary',
+    anchorPos: 12, // ProseMirror position the card anchors to
+    estimatedHeight: 96,
+    render: ({ isExpanded, onToggleExpand }) =>
+      h('button', { onClick: onToggleExpand }, isExpanded ? 'Hide tag' : 'Show tag'),
+  },
+];
+</script>
+
+<template>
+  <DocxEditor :document-buffer="buf" :plugin-sidebar-items="items" />
+</template>
+```
+
+Each item gets the same `SidebarItemRenderProps` the plugin API declares: `isExpanded`, `onToggleExpand`, and `measureRef`. Plugin items are merged after the comment and tracked-change cards, a duplicate `id` keeps the built-in card, and the rail opens as soon as a plugin contributes an item (React opens it whenever the merged list is non-empty). As on React, a card click scrolls the document to the anchor only for comment/tracked-change ids.
+
 ### Styling
 
 ```vue

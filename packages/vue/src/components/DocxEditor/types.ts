@@ -24,6 +24,7 @@ import type { PMContentControl } from '@xcrong/docx-editor-core/prosemirror';
 import type { RenderedDomContext } from '@xcrong/docx-editor-core/plugin-api';
 import type { ContentControlFilter, ContentControlValue } from '@xcrong/docx-editor-core/agent';
 import type { Translations } from '@xcrong/docx-editor-i18n';
+import type { VueSidebarItem } from '../../plugin-api/types';
 
 export type EditorMode = 'editing' | 'suggesting' | 'viewing';
 
@@ -82,6 +83,12 @@ export interface DocxEditorProps {
    * Accepts a ready VNode or a thunk returning one (re-evaluated on render).
    */
   pluginOverlays?: VNodeChild | (() => VNodeChild);
+  /**
+   * Sidebar items contributed by plugins, rendered alongside the comment and
+   * tracked-change cards through the same collision pass. Mirrors React's
+   * `pluginSidebarItems`.
+   */
+  pluginSidebarItems?: VueSidebarItem[];
   /** Whether to show the zoom controls in the toolbar. */
   showZoomControl?: boolean;
   /** Initial zoom level. */
