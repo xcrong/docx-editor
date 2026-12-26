@@ -57,6 +57,12 @@ export interface DocxEditorProps {
    * guides yet, so this is currently a no-op.
    */
   showMarginGuides?: boolean;
+  /**
+   * Color for margin guides (default: '#c0c0c0').
+   * Declared for surface parity with React — neither adapter renders margin
+   * guides yet, so this is currently a no-op.
+   */
+  marginGuideColor?: string;
   /** Document name shown in the title bar. */
   documentName?: string;
   /** Whether the editor is read-only. */
