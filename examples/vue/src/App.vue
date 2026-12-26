@@ -38,6 +38,18 @@
           </div>
         </template>
         <template #title-bar-right>
+          <select
+            class="locale-select"
+            aria-label="Editor language"
+            data-testid="locale-select"
+            :value="localeCode"
+            @change="onLocaleChange"
+            @mousedown.stop
+          >
+            <option v-for="opt in LOCALE_OPTIONS" :key="opt.code" :value="opt.code">
+              {{ opt.label }}
+            </option>
+          </select>
           <div class="theme-toggle" role="radiogroup" aria-label="Color theme" @mousedown.stop>
             <button
               type="button"
@@ -115,7 +127,7 @@
 import { computed, ref, onBeforeUnmount, onMounted } from 'vue';
 import { DocxEditor, type DocxEditorRef } from '@xcrong/docx-editor-vue';
 import { templatePlugin, templatePluginKey } from '@xcrong/docx-editor-vue/plugin-api';
-import { de as deLocale } from '@xcrong/docx-editor-i18n';
+import { locales, type LocaleCode } from '@xcrong/docx-editor-i18n';
 import ExampleSwitcher from '../../shared/ExampleSwitcher.vue';
 import BrandLogo from '../../shared/BrandLogo.vue';
 import {
@@ -189,13 +201,35 @@ const customFonts = computed(() => {
   ];
 });
 
-// E2E hook: `?locale=de` mounts the editor with the German i18n pack so
-// the Playwright suite can assert localized tooltips / context-menu text.
-const editorLocale = computed(() => {
-  if (typeof window === 'undefined') return undefined;
-  const params = new URLSearchParams(window.location.search);
-  return params.get('locale') === 'de' ? deLocale : undefined;
-});
+// E2E hook + UI: `?locale=de` (or any shipped code) mounts the editor with that
+// i18n pack so Playwright can assert localized tooltips / context-menu text; the
+// title-bar select switches it live.
+const LOCALE_OPTIONS: { code: LocaleCode; label: string }[] = [
+  { code: 'en', label: 'English' },
+  { code: 'zh-CN', label: '简体中文' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'fr', label: 'Français' },
+  { code: 'he', label: 'עברית' },
+  { code: 'hi', label: 'हिन्दी' },
+  { code: 'id', label: 'Bahasa Indonesia' },
+  { code: 'pl', label: 'Polski' },
+  { code: 'pt-BR', label: 'Português (Brasil)' },
+  { code: 'tr', label: 'Türkçe' },
+];
+
+function initialLocaleCode(): LocaleCode {
+  if (typeof window === 'undefined') return 'en';
+  const requested = new URLSearchParams(window.location.search).get('locale');
+  return requested && requested in locales ? (requested as LocaleCode) : 'en';
+}
+
+const localeCode = ref<LocaleCode>(initialLocaleCode());
+const editorLocale = computed(() =>
+  localeCode.value === 'en' ? undefined : locales[localeCode.value]
+);
+function onLocaleChange(event: Event) {
+  localeCode.value = (event.target as HTMLSelectElement).value as LocaleCode;
+}
 
 // Agent panel — opt-in via `?agentPanel=1` like the React demo. Keeps the
 // live preview clean and gives Playwright parity tests a stable toggle.
@@ -765,6 +799,16 @@ function handleReady() {
 }
 
 /* Fumadocs-style segmented light/dark toggle (mirrors the React demo). */
+.locale-select {
+  padding: 5px 8px;
+  background: var(--doc-surface);
+  border: 1px solid var(--doc-border);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--doc-text);
+}
 .theme-toggle {
   display: inline-flex;
   align-items: center;
