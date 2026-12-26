@@ -14,6 +14,8 @@ import { readDocxFileFromInput } from '@xcrong/docx-editor-core/utils';
 import { insertImageFromFile } from '@xcrong/docx-editor-core/prosemirror/commands';
 import type { Document } from '@xcrong/docx-editor-core/types/document';
 
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
 export interface UseFileIOOptions {
   /** From useDocxEditor — loads a .docx buffer into the editor. */
   loadBuffer: (buffer: ArrayBuffer | Uint8Array | Blob | File) => Promise<void>;
@@ -29,6 +31,8 @@ export interface UseFileIOOptions {
   getDocument: () => Document | null;
   /** From useDocxEditor — serializes the current state to a .docx Blob. */
   saveBlob: () => Promise<Blob | null>;
+  /** Host `onSave` prop forwarded from the SFC; called with the saved .docx bytes. */
+  onSave?: (buffer: ArrayBuffer) => void;
   /** Fired after load+extract so the next tick sees comments/tracked-changes. */
   extractCommentsAndChanges: () => void;
   /** SFC's emit function — re-emits ready / rename / update:document / error. */
@@ -103,13 +107,33 @@ export function useFileIO(opts: UseFileIOOptions) {
   }
 
   /**
+   * Serialize the document to bytes and hand them to the host's `onSave` — the
+   * single save path behind both the File > Save download and the ref `save()`,
+   * mirroring React where both go through `handleSave`. A throwing serializer
+   * surfaces on the `error` emit instead of rejecting to the caller.
+   */
+  async function saveBuffer(): Promise<ArrayBuffer | null> {
+    try {
+      const blob = await opts.saveBlob();
+      if (!blob) return null;
+      const buffer = await blob.arrayBuffer();
+      opts.onSave?.(buffer);
+      return buffer;
+    } catch (err) {
+      opts.emit('error', err instanceof Error ? err : new Error('Failed to save document'));
+      return null;
+    }
+  }
+
+  /**
    * File > Save in the menu bar should produce a downloadable .docx, not
    * just stash the Blob and forget. Falls back to "document.docx" when
    * the host doesn't supply a `documentName` prop.
    */
   async function downloadCurrentDocument() {
-    const blob = await opts.saveBlob();
-    if (!blob) return;
+    const buffer = await saveBuffer();
+    if (!buffer) return;
+    const blob = new Blob([buffer], { type: DOCX_MIME });
     const baseName = (opts.documentName() ?? '').trim() || 'document';
     const url = URL.createObjectURL(blob);
     const a = window.document.createElement('a');
@@ -136,8 +160,7 @@ export function useFileIO(opts: UseFileIOOptions) {
   }
 
   async function save(): Promise<ArrayBuffer | null> {
-    const blob = await opts.saveBlob();
-    return blob ? blob.arrayBuffer() : null;
+    return saveBuffer();
   }
 
   return {

@@ -108,6 +108,11 @@ export interface DocxEditorProps {
    */
   onPrint?: () => void;
   /**
+   * Callback fired once the editor serializes the document on save/download,
+   * with the .docx bytes. The `save()` ref method fires it too.
+   */
+  onSave?: (buffer: ArrayBuffer) => void;
+  /**
    * Callback when a DOCX file is selected through `File > Open` or Cmd/Ctrl+O.
    * Pass it to route the picked file through your own import pipeline. Omit it
    * to keep the built-in local document load behavior.

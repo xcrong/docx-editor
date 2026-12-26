@@ -519,6 +519,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   fontFamilies: undefined,
   watermarkPresets: undefined,
   onPrint: undefined,
+  onSave: undefined,
   onOpen: undefined,
   disableFindReplaceShortcuts: false,
   renderLogo: undefined,
@@ -914,6 +915,9 @@ const {
 } = useFileIO({
   loadBuffer,
   onOpen: props.onOpen,
+  // Resolve `props.onSave` at call time so a host that swaps the callback (or
+  // passes an inline arrow) is honored rather than pinned at setup.
+  onSave: (buffer) => props.onSave?.(buffer),
   loadParsedDocument,
   getDocument,
   saveBlob,
