@@ -126,6 +126,8 @@ export interface DocxEditorProps {
   onChange?: (document: Document) => void;
   /** Callback fired when the editor errors (parse/layout/font). Mirrors the `@error` event. */
   onError?: (error: Error) => void;
+  /** Callback fired once the editor's fonts have loaded. Mirrors React's `onFontsLoaded`. */
+  onFontsLoaded?: () => void;
   /** Callback fired when the selection changes, with the current selection state (or null). */
   onSelectionChange?: (state: SelectionState | null) => void;
   /** Callback fired once the underlying ProseMirror EditorView is ready. */
