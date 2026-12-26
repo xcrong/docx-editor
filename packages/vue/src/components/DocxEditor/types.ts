@@ -74,6 +74,14 @@ export interface DocxEditorProps {
   externalPlugins?: Plugin[];
   /** Rendered DOM context from PluginHost (for sidebar position resolution). */
   pluginRenderedDomContext?: RenderedDomContext | null;
+  /**
+   * Absolutely-positioned overlay slot for plugin UI (highlights, annotations).
+   * Rendered over the pages in the same place React's `pluginOverlays` lands:
+   * inset 0, `pointer-events: none`, `z-index: 8`, after the image selection
+   * overlay and before the decoration layer so plugin marks stay passive.
+   * Accepts a ready VNode or a thunk returning one (re-evaluated on render).
+   */
+  pluginOverlays?: VNodeChild | (() => VNodeChild);
   /** Whether to show the zoom controls in the toolbar. */
   showZoomControl?: boolean;
   /** Initial zoom level. */

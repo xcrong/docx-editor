@@ -195,6 +195,27 @@ Vue exposes three named slots: `title-bar-left`, `title-bar-right`, and `toolbar
 
 Mapping from the React render props: `renderLogo` → `#title-bar-left`, `renderTitleBarRight` → `#title-bar-right`, `toolbarExtra` → `#toolbar-extra`. The `renderLogo` / `renderTitleBarRight` props also exist on the Vue component as render functions if you prefer props over slots.
 
+### Plugin overlays
+
+`:plugin-overlays` is the Vue counterpart of React's `pluginOverlays`: it renders plugin UI (highlights, annotations) into the same `.paged-editor__plugin-overlays` wrapper — absolutely positioned over the pages, `pointer-events: none`, above the image selection overlay and below the decoration layer. Pass a VNode or a thunk returning one; nothing is rendered when the prop is omitted.
+
+```vue
+<script setup lang="ts">
+import { h, ref } from 'vue';
+import { DocxEditor } from '@xcrong/docx-editor-vue';
+
+const buf = ref<ArrayBuffer | null>(null);
+const overlays = () =>
+  h('div', { style: { position: 'absolute', top: '48px', left: '48px' } }, 'Draft');
+</script>
+
+<template>
+  <DocxEditor :document-buffer="buf" :plugin-overlays="overlays" />
+</template>
+```
+
+The wrapper itself is passive, so set `pointer-events: auto` on your own elements where you need clicks. The other plugin-host props (`pluginSidebarItems`, `pluginRenderedDomContext`, `onRenderedDomContextReady`) stay React-only.
+
 ### Callbacks and events
 
 The component emits these events:
