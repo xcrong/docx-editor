@@ -108,6 +108,8 @@ export {
   buildFootnoteRenderItems,
   buildEndnoteContentMap,
   buildEndnoteRenderItems,
+  resolveEndnoteNumberFormat,
+  ENDNOTE_DEFAULT_NUMBER_FORMAT,
   footnoteReservedHeightsEqual,
   stabilizeFootnoteLayout,
   distributeFootnotesIntoColumns,

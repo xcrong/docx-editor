@@ -14,7 +14,7 @@ export function applyCellSelectionHighlight(pagesContainer: HTMLElement, state: 
 }): void;
 
 // @public
-export function applyFootnotePresentation(blocks: FlowBlock[], displayNumber: number, styles?: StyleDefinitions | null, noteKind?: 'footnote' | 'endnote'): FlowBlock[];
+export function applyFootnotePresentation(blocks: FlowBlock[], displayNumber: number, styles?: StyleDefinitions | null, noteKind?: 'footnote' | 'endnote', numberFormat?: NumberFormat): FlowBlock[];
 
 // @public
 export function buildEndnoteContentMap(endnotes: Endnote[], endnoteRefs: Array<{
@@ -148,6 +148,7 @@ export type ConvertFootnoteOptions = {
     measureBlocks: MeasureBlocksFn;
     defaultTabStopTwips?: number | null;
     noteKind?: 'footnote' | 'endnote';
+    numberFormat?: NumberFormat;
 };
 
 // @public
@@ -229,6 +230,9 @@ export interface DomSelectionRect {
     // (undocumented)
     y: number;
 }
+
+// @public
+export const ENDNOTE_DEFAULT_NUMBER_FORMAT: NumberFormat;
 
 // @public
 export type EndnoteRefLocation = {
@@ -650,6 +654,9 @@ export interface ResolvedGridCell {
     // (undocumented)
     rowSpan: number;
 }
+
+// @public
+export function resolveEndnoteNumberFormat(doc: Document_2 | null | undefined): NumberFormat;
 
 // @public
 export function resolveHeaderFooter(doc: Document_2 | null, sp: SectionProperties | null | undefined): {

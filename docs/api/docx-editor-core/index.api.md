@@ -299,6 +299,7 @@ export type ConvertFootnoteOptions = {
     measureBlocks: MeasureBlocksFn;
     defaultTabStopTwips?: number | null;
     noteKind?: 'footnote' | 'endnote';
+    numberFormat?: NumberFormat;
 };
 
 // @public (undocumented)
@@ -572,6 +573,9 @@ export interface Endnote {
     type: 'endnote';
     verbatimXml?: string;
 }
+
+// @public
+export const ENDNOTE_DEFAULT_NUMBER_FORMAT: NumberFormat;
 
 // @public
 export type EndnoteRefLocation = {
@@ -1477,6 +1481,9 @@ export function resetDocumentFonts(): void;
 
 // @public
 export function resolveColor(color: ColorValue | undefined | null, theme: Theme | null | undefined, defaultColor?: string): string;
+
+// @public
+export function resolveEndnoteNumberFormat(doc: Document_2 | null | undefined): NumberFormat;
 
 // @public
 export function resolveHighlightColor(highlight: string | undefined): string;
