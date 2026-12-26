@@ -14,6 +14,7 @@ import type {
   Measure,
   ParagraphBlock,
   ParagraphFragment,
+  Run,
   TableBlock,
   TableFragment,
   ImageFragment,
@@ -215,6 +216,52 @@ export function resolveHeaderFooterFloatingTablePosition(
 }
 
 /**
+ * A paragraph image run the HF flow hands to the floating-image layer: it
+ * anchors to the page/margin, so it paints outside the HF band. Gate on the
+ * same predicate the measurer uses (`position && (float || wrapsAroundText)`) so
+ * positioned inline/topAndBottom runs stay in-flow in both paths.
+ */
+function isOutOfFlowImageRun(run: Run): boolean {
+  return (
+    run.kind === 'image' &&
+    !!run.position &&
+    (run.displayMode === 'float' ||
+      wrapsAroundText(run.wrapType) ||
+      isPageAnchoredTopAndBottomImage(run))
+  );
+}
+
+/**
+ * Whether header/footer content holds an object that paints outside the
+ * in-flow band: a floating text box, a floating table (`<w:tblpPr>`), an
+ * anchored block image, or an image run extracted to the floating-image layer.
+ * All of them anchor to the page/margin and can sit far below/above the band,
+ * so the band must not clip them (#103/#174 follow-up). Read from block/run
+ * data rather than the DOM so in-flow boxes and images keep the band clip.
+ */
+export function hasHeaderFooterOutOfFlowContent(content: HeaderFooterContent | undefined): boolean {
+  if (!content) return false;
+  return content.blocks.some((block) => {
+    switch (block.kind) {
+      case 'textBox':
+        return block.displayMode === 'float';
+      case 'table':
+        return !!block.floating;
+      case 'image':
+        return !!block.anchor?.isAnchored;
+      case 'paragraph':
+        return block.runs.some(isOutOfFlowImageRun);
+      case 'sectionBreak':
+      case 'pageBreak':
+      case 'columnBreak':
+        return false;
+      default:
+        return assertExhaustiveFlowBlock(block, 'hasHeaderFooterOutOfFlowContent');
+    }
+  });
+}
+
+/**
  * Render header or footer content
  */
 export function renderHeaderFooterContent(
@@ -270,21 +317,10 @@ export function renderHeaderFooterContent(
       // Track the Y position where this paragraph starts
       const paragraphStartY = cursorY;
 
-      // Extract floating images and filter them from runs. Gate on the same
-      // predicate the measurer uses (`position && (float || wrapsAroundText)`)
-      // so positioned inline/topAndBottom runs stay in-flow in both paths —
-      // except a `topAndBottom` image pinned to the page/margin, which the
-      // measurer treats as a positioned float (band + resolved anchor).
+      // Extract floating images and filter them from runs.
       const inlineRuns: typeof paragraphBlock.runs = [];
       for (const run of paragraphBlock.runs) {
-        if (
-          run.kind === 'image' &&
-          'position' in run &&
-          run.position &&
-          (run.displayMode === 'float' ||
-            wrapsAroundText(run.wrapType) ||
-            isPageAnchoredTopAndBottomImage(run))
-        ) {
+        if (isOutOfFlowImageRun(run)) {
           const imgRun = run as {
             kind: 'image';
             src: string;
