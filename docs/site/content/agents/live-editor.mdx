@@ -79,9 +79,9 @@ const result = executeToolCall('find_text', { query: 'liability' }, bridge);
 
 `EditorRefLike` is the structural contract both adapters' `DocxEditorRef` satisfy: `addComment`, `proposeChange`, `findInDocument`, `getSelectionInfo`, `applyFormatting`, `setParagraphStyle`, `scrollToParaId`, `getPageContent`, and friends. Anything implementing it can host the toolkit. The resulting `EditorBridge` also satisfies the compile-time [Word JS API parity contract](/docs/1.x/agents/word-js-api).
 
-## The agentPanel prop (React)
+## The agentPanel prop
 
-`<DocxEditor agentPanel={...}>` mounts a right-hand panel with a header, close button, drag-resize handle, and toolbar toggle button. Three control patterns:
+`<DocxEditor agentPanel={...}>` (React) / `:agent-panel="..."` (Vue) mounts a right-hand panel with a header, close button, drag-resize handle, and toolbar toggle button. Three control patterns:
 
 - **Uncontrolled:** `agentPanel={{ render }}`. The toolbar and close buttons toggle it; width persists to localStorage.
 - **Controlled:** `agentPanel={{ render, open, onOpenChange }}`. You own open state.
@@ -104,7 +104,7 @@ const result = executeToolCall('find_text', { query: 'liability' }, bridge);
 />
 ```
 
-The panel shell is configurable through these options; render your own chat UI inside `render`. In Vue the `agentPanel` prop does not exist yet (React-only per the parity contract); mount the `AgentPanel` component from `@xcrong/docx-editor-agents/vue` next to the editor instead.
+The panel shell is configurable through these options; render your own chat UI inside `render`. The Vue adapter exposes the same prop — `:agent-panel="{ render }"` with `render: ({ close }) => vnode` (a `VNodeChild`) — or mount the `AgentPanel` component from `@xcrong/docx-editor-agents/vue` directly.
 
 ## Chat UI components
 

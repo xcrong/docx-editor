@@ -50,6 +50,7 @@ export interface DocxEditorHandle extends EditorHandle {
 
 // @public
 export interface DocxEditorProps {
+    agentPanel?: AgentPanelOptions;
     author?: string;
     className?: string;
     colorMode?: 'light' | 'dark' | 'system';

@@ -262,7 +262,7 @@ import pl from '@xcrong/docx-editor-i18n/pl';
 />;
 ```
 
-`agentPanel` is React-only; the Vue adapter pairs `useAgentBridge` with your own chat UI instead. Full setup in [Agents → Live editor](/docs/1.x/agents/live-editor).
+`agentPanel` has the same `AgentPanelOptions` shape on both adapters (Vue binds it as `:agent-panel` and returns a `VNodeChild` from `render`). Full setup in [Agents → Live editor](/docs/1.x/agents/live-editor).
 
 ## Plugins
 

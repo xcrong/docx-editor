@@ -46,6 +46,8 @@
         :show-zoom-control="showZoomControl"
         :editor-mode="editorMode"
         :comments-sidebar-open="showSidebar"
+        :agent-panel="agentPanel"
+        :agent-panel-open="agentPanelOpen"
         :image-context="imageToolbarContext"
         :theme="documentTheme"
         :font-families="fontFamilies"
@@ -58,6 +60,7 @@
         @zoom-out="zoomOut"
         @zoom-set="setZoom"
         @toggle-sidebar="handleToggleSidebar"
+        @toggle-agent-panel="setAgentPanelOpen(!agentPanelOpen)"
         @mode-change="setEditorMode"
         @review-accept="handleReviewAcceptAtCursor"
         @review-reject="handleReviewRejectAtCursor"
@@ -379,6 +382,16 @@
           @close="showOutline = false"
           @navigate="handleOutlineNavigate"
         />
+
+        <!-- Agent panel (right-side dock) — always mounted when the prop is
+             set so chat state survives close/reopen. `closed={!agentPanelOpen}`
+             drives the slide / fade. Mirrors React's DocxEditorShell. -->
+        <LocalizedAgentPanel
+          v-if="agentPanel"
+          :agent-panel="agentPanel"
+          :closed="!agentPanelOpen"
+          @close="setAgentPanelOpen(false)"
+        />
       </div>
     </div>
 
@@ -446,6 +459,7 @@ import VerticalRuler from './ui/VerticalRuler.vue';
 import DocxEditorMenuBar from './DocxEditor/DocxEditorMenuBar.vue';
 import DocxEditorDialogs from './DocxEditor/DocxEditorDialogs.vue';
 import DocxEditorOverlays from './DocxEditor/DocxEditorOverlays.vue';
+import LocalizedAgentPanel from './DocxEditor/LocalizedAgentPanel.vue';
 import HyperlinkPopup from './ui/HyperlinkPopup.vue';
 import type { TrackedChangeEntry } from './sidebar/sidebarUtils';
 import type { EditorMode, DocxEditorProps } from './DocxEditor/types';
@@ -477,6 +491,7 @@ import { useMenuActions } from '../composables/useMenuActions';
 import { useDocumentLifecycle } from '../composables/useDocumentLifecycle';
 import { useDocxEditorRefApi } from '../composables/useDocxEditorRefApi';
 import { useControllableBoolean } from '../composables/useControllableBoolean';
+import { useAgentPanelOpen } from '../composables/useAgentPanelOpen';
 import type { Document } from '@xcrong/docx-editor-core/types/document';
 import type { Comment } from '@xcrong/docx-editor-core/types/content';
 import type { HeadingInfo } from '@xcrong/docx-editor-core/utils/headingCollector';
@@ -522,6 +537,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   onDocumentNameChange: undefined,
   documentNameEditable: true,
   renderTitleBarRight: undefined,
+  agentPanel: undefined,
 });
 
 const emit = defineEmits<{
@@ -567,6 +583,11 @@ const showKeyboardShortcuts = ref(false);
 const showSidebar = useControllableBoolean(
   () => props.commentsSidebarOpen,
   (open) => emit('comments-sidebar-open-change', open)
+);
+// Controlled by `agentPanel.open` when set, else editor-owned; writes notify
+// `agentPanel.onOpenChange`. Mirrors React's DocxEditor agentPanel state.
+const { isOpen: agentPanelOpen, setOpen: setAgentPanelOpen } = useAgentPanelOpen(
+  () => props.agentPanel
 );
 const isAddingComment = ref(false);
 const activeSidebarItem = ref<string | null>(null);
@@ -697,13 +718,24 @@ const styleDefinitions = computed(() => {
 // React's `applyHfOverlay`); details live in `../utils/domQueries`.
 const hfCaretRect = ref<HfCaretRect | null>(null);
 const hfSelectionRects = ref<HfSelectionRect[]>([]);
-function applyHfOverlay(view: EditorView, position: 'header' | 'footer', hostEl?: HTMLElement | null) {
+function applyHfOverlay(
+  view: EditorView,
+  position: 'header' | 'footer',
+  hostEl?: HTMLElement | null
+) {
   const container = pagesRef.value;
   if (!container) {
     clearHfOverlay();
     return;
   }
-  const overlay = resolveHfOverlay(container, view, position, zoom.value || 1, document, hostEl ?? null);
+  const overlay = resolveHfOverlay(
+    container,
+    view,
+    position,
+    zoom.value || 1,
+    document,
+    hostEl ?? null
+  );
   hfCaretRect.value = overlay.caret;
   hfSelectionRects.value = overlay.selection;
 }

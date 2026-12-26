@@ -35,7 +35,6 @@ const REACT_PROPS_NOT_YET_IN_VUE = new Set([
   'pluginOverlays',
   'pluginSidebarItems',
   'pluginRenderedDomContext',
-  'agentPanel',
 ]);
 
 function extractInterfaceBody(source, name) {

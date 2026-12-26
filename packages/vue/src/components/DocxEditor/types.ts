@@ -138,6 +138,56 @@ export interface DocxEditorProps {
   onCommentReply?: (reply: Comment, parent: Comment) => void;
   /** Callback fired with the full comment array whenever it changes (add/reply/resolve/delete). */
   onCommentsChange?: (comments: Comment[]) => void;
+  /**
+   * Mount a controllable agent panel on the right side of the editor. The
+   * panel is the chrome (header, close button, drag-resize); the consumer
+   * supplies whatever content goes inside via `render` — typically a chat
+   * UI from `@ai-sdk/vue`'s `useChat`, `assistant-ui`, or any other
+   * framework. We do not ship message bubbles, a composer, or a chat engine.
+   *
+   * Three control patterns:
+   *  - **Uncontrolled**: `:agent-panel="{ render }"` — toolbar button + panel
+   *    close button toggle the panel. Width persists to localStorage.
+   *  - **Controlled**: `:agent-panel="{ render, open, onOpenChange }"` — the
+   *    consumer owns open state (e.g. tied to a global menu).
+   *  - **Headless**: omit `agentPanel`, use the toolkit directly via
+   *    `useAgentBridge` — render the panel anywhere you want.
+   */
+  agentPanel?: AgentPanelOptions;
+}
+
+/**
+ * Options for the agent panel mount on the right side of the editor.
+ *
+ * Three control patterns:
+ *  - **Uncontrolled**: `agentPanel={{ render }}` — toolbar button + panel
+ *    close button toggle the panel. Width persists to localStorage.
+ *  - **Controlled**: `agentPanel={{ render, open, onOpenChange }}` — the
+ *    consumer owns open state (e.g. tied to a global menu).
+ *  - **Headless**: omit `agentPanel`, use the toolkit directly via
+ *    `useAgentBridge` — render the panel anywhere you want.
+ */
+export interface AgentPanelOptions {
+  /** Render-prop returning the panel content. Called only when open. */
+  render: (ctx: { close: () => void }) => VNodeChild;
+  /** Controlled open state. Omit for uncontrolled. */
+  open?: boolean;
+  /** Fires when toolbar button or panel close button is clicked. */
+  onOpenChange?: (open: boolean) => void;
+  /** Show the toolbar toggle button. Default: true. */
+  showToolbarButton?: boolean;
+  /** Optional badge / dot on the toolbar button. */
+  toolbarBadge?: VNodeChild;
+  /** Optional panel title. Default: t('agentPanel.defaultTitle'). */
+  title?: string;
+  /** Optional panel header icon. Default: sparkle. */
+  icon?: VNodeChild;
+  /** Initial panel width in px (uncontrolled). Default: 360. */
+  defaultWidth?: number;
+  /** Min drag width. Default: 280. */
+  minWidth?: number;
+  /** Max drag width. Default: 600. */
+  maxWidth?: number;
 }
 
 /**
