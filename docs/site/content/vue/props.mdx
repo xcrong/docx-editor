@@ -223,6 +223,10 @@ There is no `@save`, `@fonts-loaded`, `@copy`, `@cut`, or `@paste` in Vue. For s
 />
 ```
 
+### Print options
+
+`:print-options` accepts the same `PrintOptions` object as React (`includeHeaders`, `includeFooters`, `includePageNumbers`, `pageRange`, `scale`, `printBackground`, `margins`), typed from `@xcrong/docx-editor-core`. Both adapters declare the prop for surface parity, but neither consumes it yet: Vue prints through the browser dialog (`editor.print()` or the `File > Print` menu entry) with every page rendered as-is, which is exactly what React does. Passing it is a no-op today.
+
 ### Customize File > Open
 
 Like React, the built-in `File > Open` item and Cmd/Ctrl+O load a picked `.docx` into the local editor. Pass `on-open` to keep the native file picker but route the selected `File` through your own import pipeline, and `:show-file-open="false"` to hide the built-in item (Cmd/Ctrl+O is then left for your own menu or toolbar):

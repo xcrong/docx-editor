@@ -14,6 +14,7 @@ import type { Document, Theme } from '@xcrong/docx-editor-core/types/document';
 import type { Comment } from '@xcrong/docx-editor-core/types/content';
 import type { SelectionState } from '@xcrong/docx-editor-core/prosemirror';
 import type { DocxInput } from '@xcrong/docx-editor-core/utils';
+import type { PrintOptions } from '@xcrong/docx-editor-core';
 import type { ScrollToParaIdOptions } from '@xcrong/docx-editor-core/utils';
 import type { FontOption } from '@xcrong/docx-editor-core/utils/fontOptions';
 import type { FontDefinition } from '@xcrong/docx-editor-core/utils';
@@ -98,6 +99,8 @@ export interface DocxEditorProps {
    * Pass an empty array to hide the preset dropdown.
    */
   watermarkPresets?: readonly string[];
+  /** Print options for print preview */
+  printOptions?: PrintOptions;
   /**
    * Callback fired when the print action is triggered. Pass it to enable the
    * `File > Print` menu entry; omit to hide. The `editor.print()` ref method
