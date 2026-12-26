@@ -248,7 +248,24 @@ Like React, the built-in `File > Open` item and Cmd/Ctrl+O load a picked `.docx`
 />
 ```
 
-The React-only `placeholder` and `loadingIndicator` props have no Vue equivalent; there is no `#placeholder` slot.
+The React-only `loadingIndicator` prop has no Vue equivalent.
+
+### Placeholder
+
+With no document loaded (neither `document` nor `document-buffer` supplied) the editor renders an empty state instead of `Loading...`. `:placeholder` replaces the default file-icon / “No document loaded” state. It accepts a render function (the same convention `renderLogo` / `toolbarExtra` use) or any `VNodeChild`:
+
+```vue
+<script setup lang="ts">
+import { h } from 'vue';
+import { DocxEditor } from '@xcrong/docx-editor-vue';
+</script>
+
+<template>
+  <DocxEditor :document-buffer="null" :placeholder="() => h('p', 'Drop a .docx here')" />
+</template>
+```
+
+Matches React's `placeholder`. The loading state (a supplied buffer still parsing) and the error state are unaffected.
 
 ### i18n
 

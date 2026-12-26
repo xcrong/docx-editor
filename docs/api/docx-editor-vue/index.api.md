@@ -79,6 +79,7 @@ export interface DocxEditorProps {
     onOpen?: (file: File) => void | Promise<void>;
     onPrint?: () => void;
     onSelectionChange?: (state: SelectionState | null) => void;
+    placeholder?: VNodeChild | (() => VNodeChild);
     readOnly?: boolean;
     renderLogo?: () => VNodeChild;
     renderTitleBarRight?: () => VNodeChild;
