@@ -112,7 +112,9 @@
       {{ parseError }}
     </div>
 
-    <div v-if="!isReady && !parseError" class="docx-editor-vue__loading">Loading...</div>
+    <div v-if="!isReady && !parseError && !externalContent" class="docx-editor-vue__loading">
+      Loading...
+    </div>
 
     <div ref="hiddenPmRef" class="docx-editor-vue__hidden-pm paged-editor__hidden-pm" />
 
@@ -506,6 +508,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   theme: null,
   colorMode: 'light',
   externalPlugins: () => [],
+  externalContent: false,
   showZoomControl: true,
   initialZoom: 1,
   toolbarExtra: undefined,
@@ -1132,6 +1135,7 @@ const { handleMenuAction, handleMenuTableInsert } = useMenuActions({
 useDocumentLifecycle({
   documentBuffer: () => props.documentBuffer,
   document: () => props.document,
+  externalContent: () => props.externalContent,
   loadDocumentBuffer,
   loadDocument,
   sidebarAutoOpenedRef,

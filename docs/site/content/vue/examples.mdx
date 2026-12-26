@@ -180,7 +180,7 @@ defineProps<{ buf: ArrayBuffer }>();
 
 ## Realtime collaboration (Yjs)
 
-The Vue adapter ships `:external-plugins` for the y-prosemirror plugins, but the two other pieces of the collaboration setup are React-only today: the `externalContent` loader hand-off and the controlled `comments` prop (both listed as deferred in the parity contract). The full Yjs walkthrough on [Realtime collaboration](/docs/1.x/realtime-collaboration) is therefore written against the React adapter; follow it there if you need live multi-user editing now.
+The Vue adapter ships `:external-plugins` for the y-prosemirror plugins and `:external-content` to hand the document content to them (matching React's `externalContent`). The controlled `comments` prop is still React-only (listed as deferred in the parity contract), so the comment-sync half of the [Realtime collaboration](/docs/1.x/realtime-collaboration) walkthrough is written against the React adapter; the content-sync steps apply to Vue unchanged.
 
 ## Agent chat next to the editor
 

@@ -59,6 +59,7 @@ export interface DocxEditorProps {
     documentBuffer?: DocxInput | null;
     documentName?: string;
     documentNameEditable?: boolean;
+    externalContent?: boolean;
     externalPlugins?: Plugin_2[];
     fontFamilies?: ReadonlyArray<string | FontOption>;
     fonts?: ReadonlyArray<FontDefinition>;

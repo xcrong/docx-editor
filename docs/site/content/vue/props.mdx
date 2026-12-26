@@ -238,6 +238,30 @@ Like React, the built-in `File > Open` item and Cmd/Ctrl+O load a picked `.docx`
 
 `on-open` is useful when a collaborative binding owns the document state. Omit it to keep the built-in local load.
 
+### External content
+
+`:external-content` mirrors React's `externalContent`. With it set, the `:document` prop is a schema seed only — the editor never parses `:document-buffer` and does not reload the document when either prop changes — and content comes from an external source such as `ySyncPlugin` passed through `:external-plugins`. You must still pass a `document` seed (e.g. `createEmptyDocument()`) so the editor can build its schema and render the shell:
+
+```vue
+<script setup lang="ts">
+import * as Y from 'yjs';
+import { ySyncPlugin } from 'y-prosemirror';
+import { DocxEditor, createEmptyDocument } from '@xcrong/docx-editor-vue';
+
+const ydoc = new Y.Doc();
+const seed = createEmptyDocument();
+// Guard the render until the Y.Doc is ready: ySyncPlugin has to attach on
+// initial EditorState construction to populate the doc.
+const plugins = [ySyncPlugin(ydoc.getXmlFragment('prosemirror'))];
+</script>
+
+<template>
+  <DocxEditor :document="seed" :external-content="true" :external-plugins="plugins" />
+</template>
+```
+
+See [Realtime collaboration](/docs/1.x/realtime-collaboration) for the full Yjs setup.
+
 ### Styling
 
 ```vue

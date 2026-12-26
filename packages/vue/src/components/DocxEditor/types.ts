@@ -68,6 +68,16 @@ export interface DocxEditorProps {
   colorMode?: 'light' | 'dark' | 'system';
   /** External ProseMirror plugins supplied by the host app. */
   externalPlugins?: Plugin[];
+  /**
+   * When true, the editor treats the `document` prop as a schema seed only and
+   * does not load it into ProseMirror on mount. Content is expected to come from
+   * external sources — typically `externalPlugins` such as `ySyncPlugin` from
+   * `y-prosemirror`, but also any code that dispatches transactions directly.
+   *
+   * You must still pass a `document` prop (e.g., `createEmptyDocument()`) so the
+   * editor can build its schema and render the shell.
+   */
+  externalContent?: boolean;
   /** Whether to show the zoom controls in the toolbar. */
   showZoomControl?: boolean;
   /** Initial zoom level. */
