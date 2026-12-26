@@ -3,6 +3,10 @@
  * editor internals, keeping the host SFC lean. The comment callbacks have a
  * stable identity but read the prop at call time, so a swapped callback is
  * always honored. (#720)
+ *
+ * `onCommentsChange` is not bridged here: the host owns that notification
+ * through the controlled-comments ref (`useControllableComments`), which fires
+ * on every mutation, not only the granular UI ones.
  */
 
 import { watch, type Ref } from 'vue';
@@ -16,7 +20,6 @@ export function useHostCallbacks(props: DocxEditorProps, editorView: Ref<EditorV
     onCommentResolve: (comment) => props.onCommentResolve?.(comment),
     onCommentDelete: (comment) => props.onCommentDelete?.(comment),
     onCommentReply: (reply, parent) => props.onCommentReply?.(reply, parent),
-    onCommentsChange: (list) => props.onCommentsChange?.(list),
   };
 
   // Fires on each new view: Vue recreates the EditorView on loadDocument/

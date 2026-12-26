@@ -506,6 +506,7 @@ import { useSidebarNavigate } from '../composables/useSidebarNavigate';
 import { useKeyboardShortcuts } from '../composables/useKeyboardShortcuts';
 import { provideDocxPortalClass } from '../composables/usePortalClass';
 import { useCommentManagement } from '../composables/useCommentManagement';
+import { useControllableComments } from '../composables/useControllableComments';
 import { useHostCallbacks } from '../composables/useHostCallbacks';
 import { useHostClipboardCallbacks } from '../composables/useHostClipboardCallbacks';
 import { useCommentLifecycle } from '../composables/useCommentLifecycle';
@@ -518,7 +519,6 @@ import { useDocumentLifecycle } from '../composables/useDocumentLifecycle';
 import { useDocxEditorRefApi } from '../composables/useDocxEditorRefApi';
 import { useControllableBoolean } from '../composables/useControllableBoolean';
 import type { Document } from '@xcrong/docx-editor-core/types/document';
-import type { Comment } from '@xcrong/docx-editor-core/types/content';
 import type { HeadingInfo } from '@xcrong/docx-editor-core/utils/headingCollector';
 import { createTranslator, provideLocale } from '../i18n';
 import { useColorMode } from '../composables/useColorMode';
@@ -644,10 +644,14 @@ const sidebarOpen = computed(
 );
 const isAddingComment = ref(false);
 const activeSidebarItem = ref<string | null>(null);
-// Tree-shaped + reassigned wholesale: shallowRef avoids deep-proxying the
-// Document-shaped Comment / TrackedChange / Heading payloads. Per the
-// design's shallowRef contract (Decision 5/6) and notes/reactivity-review.md.
-const comments = shallowRef<Comment[]>([]);
+// Comment thread metadata — controlled by the `comments` prop when the host
+// passes it, else editor-owned. Writes route through `onCommentsChange`. The
+// payload is Document-shaped and reassigned wholesale, so the internal store is
+// a shallowRef (design's shallowRef contract, Decision 5/6).
+const { comments, syncComments } = useControllableComments(
+  () => props.comments,
+  (list) => props.onCommentsChange?.(list)
+);
 const trackedChanges = shallowRef<TrackedChangeEntry[]>([]);
 const outlineHeadings = shallowRef<HeadingInfo[]>([]);
 
@@ -964,6 +968,7 @@ const {
   editorView,
   getDocument,
   comments,
+  syncComments,
   trackedChanges,
   resolvedCommentIds,
   activeSidebarItem,

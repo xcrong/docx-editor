@@ -53,7 +53,14 @@ import type { CommentCallbacks } from './useCommentManagement';
 export interface UseCommentLifecycleOptions {
   editorView: Ref<EditorView | null>;
   getDocument: () => Document | null;
+  /** Comment thread metadata — the `comments` prop when controlled, else internal. */
   comments: Ref<Comment[]>;
+  /**
+   * Document→editor comment sync (see `useControllableComments.syncComments`):
+   * seeds internal state and is a silent no-op when a controlled `comments`
+   * prop owns the array.
+   */
+  syncComments: (next: Comment[]) => void;
   trackedChanges: Ref<TrackedChangeEntry[]>;
   resolvedCommentIds: Ref<Set<number>>;
   /** Shared per-instance ID allocator (see useCommentManagement). */
@@ -89,8 +96,9 @@ export function useCommentLifecycle(opts: UseCommentLifecycleOptions) {
     // Comments live on `package.document.comments` (DocumentBody), not on
     // the package root — wrong path here was the reason the Vue sidebar
     // always showed "No comments or changes". Cloning is required so the
-    // shallowRef reactivity fires.
-    opts.comments.value = [...(doc.package?.document?.comments ?? [])];
+    // shallowRef reactivity fires. `syncComments` (not the setter) so a
+    // controlled `comments` prop stays the source of truth.
+    opts.syncComments([...(doc.package?.document?.comments ?? [])]);
 
     // Body + header/footer merge lives in core so both adapters share one
     // implementation.
@@ -234,18 +242,28 @@ export function useCommentLifecycle(opts: UseCommentLifecycleOptions) {
     const doc = opts.getDocument();
     const view = opts.editorView.value;
     if (!doc?.package) return;
-    if (!doc.package.document.comments) doc.package.document.comments = [];
 
-    seedCommentAllocator(opts.commentIdAllocator, doc.package.document.comments, view);
+    // Seed above both lists: in controlled mode a thread may exist only in the
+    // `comments` prop, and reusing its id would corrupt the comment/revision
+    // id space.
+    seedCommentAllocator(
+      opts.commentIdAllocator,
+      [...(doc.package.document.comments ?? []), ...opts.comments.value],
+      view
+    );
     const newComment = createCommentCore(
       opts.commentIdAllocator,
       text,
       unref(opts.author) ?? 'User'
     );
-    doc.package.document.comments.push(newComment);
-    opts.comments.value = [...doc.package.document.comments];
-    // Match React's order: the full-array change fires before the granular add.
-    opts.commentCallbacks?.onCommentsChange?.(opts.comments.value);
+    // Derive the next array from the current list (the `comments` prop in
+    // controlled mode) so host-owned threads aren't dropped, and mirror it into
+    // the document model the sidebar re-extracts from.
+    const next = [...opts.comments.value, newComment];
+    doc.package.document.comments = next;
+    // The setter emits `onCommentsChange` before the granular add — the same
+    // order React uses.
+    opts.comments.value = next;
     opts.commentCallbacks?.onCommentAdd?.(newComment);
 
     // Swap the pending `commentId: -1` mark for the real id over the
