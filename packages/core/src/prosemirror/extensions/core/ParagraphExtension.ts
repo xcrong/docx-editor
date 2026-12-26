@@ -287,6 +287,12 @@ const paragraphNodeSpec: NodeSpec = {
     // Paragraph-mark run-property changes (w:pPr/w:rPr/w:rPrChange,
     // CT_ParaRPrChange). Array of prior snapshots; separate from pPrChange.
     paraRPrChange: { default: null },
+    // Paragraph-mark move revisions (w:pPr/w:rPr/w:moveFrom, w:moveTo).
+    pPrMoveFrom: { default: null },
+    pPrMoveTo: { default: null },
+    // Inline move-range anchors (w:moveFromRangeStart/End, w:moveToRangeStart/End).
+    // No PM node form — positional side-channel like `bookmarks`.
+    moveRangeMarkers: { default: null },
   },
   parseDOM: [
     {

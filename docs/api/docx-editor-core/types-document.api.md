@@ -695,6 +695,8 @@ export interface Paragraph {
     paraRPrChange?: ParagraphMarkPropertyChange[];
     pPrDel?: TrackedChangeInfo;
     pPrIns?: TrackedChangeInfo;
+    pPrMoveFrom?: TrackedChangeInfo;
+    pPrMoveTo?: TrackedChangeInfo;
     propertyChanges?: ParagraphPropertyChange[];
     renderedPageBreakBefore?: boolean;
     sectionProperties?: SectionProperties;

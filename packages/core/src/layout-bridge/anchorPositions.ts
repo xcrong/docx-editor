@@ -88,13 +88,21 @@ export function computeCommentAnchorPositions(
     // hasPositions check stays false and the whole rail renders at opacity 0.
     //
     // The attrs use three different shapes for the revisionId:
-    //   • flat       — trIns / trDel / pPrIns / pPrDel: `{ revisionId, ... }`
+    //   • flat       — trIns / trDel / pPrIns / pPrDel / pPrMoveFrom / pPrMoveTo:
+    //                  `{ revisionId, ... }`
     //   • nested     — cellMarker: `{ kind, info: { revisionId, ... } }`
     //   • array+info — *PrChange (paragraph/row/cell/table): `[{ info: { id } }, ...]`
     // Pre-fix all three by extracting the revisionId at registration time.
     const attrs = node.attrs as Record<string, unknown> | undefined;
     if (attrs) {
-      const flat = [attrs.trIns, attrs.trDel, attrs.pPrIns, attrs.pPrDel];
+      const flat = [
+        attrs.trIns,
+        attrs.trDel,
+        attrs.pPrIns,
+        attrs.pPrDel,
+        attrs.pPrMoveFrom,
+        attrs.pPrMoveTo,
+      ];
       for (const entry of flat) {
         const revId = (entry as { revisionId?: unknown } | null | undefined)?.revisionId;
         if (typeof revId === 'number') registerKey(`revision-${revId}`, pos);

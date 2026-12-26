@@ -138,6 +138,19 @@ export function parseParagraph(
         const info = parseTrackedChangeAttrs(del);
         if (info) paragraph.pPrDel = info;
       }
+      // `<w:moveFrom/>` / `<w:moveTo/>` share the same slot in
+      // `EG_ParaRPrTrackChanges` (wml.xsd:1837) and mean "the pilcrow was
+      // moved away from / moved to this position".
+      const pPrMoveFrom = findChild(pPrRPr, 'w', 'moveFrom');
+      if (pPrMoveFrom) {
+        const info = parseTrackedChangeAttrs(pPrMoveFrom);
+        if (info) paragraph.pPrMoveFrom = info;
+      }
+      const pPrMoveTo = findChild(pPrRPr, 'w', 'moveTo');
+      if (pPrMoveTo) {
+        const info = parseTrackedChangeAttrs(pPrMoveTo);
+        if (info) paragraph.pPrMoveTo = info;
+      }
     }
     // Paragraph-mark run-property change (`w:rPrChange` inside the
     // paragraph-mark rPr — CT_ParaRPrChange, NOT the run-rPrChange path).

@@ -20,7 +20,20 @@ export interface ParagraphMarkSite {
   /** The paragraph node carrying the revision attr. */
   // Kept as `any` here to avoid the Node import cycle; callers handle typing.
   node: import('prosemirror-model').Node;
-  kind: 'pPrIns' | 'pPrDel';
+  kind: ParagraphMarkKind;
+}
+
+/**
+ * The four `EG_ParaRPrTrackChanges` paragraph-mark markers. The move pair
+ * (`pPrMoveFrom` / `pPrMoveTo`) resolves exactly like the ins/del pair: a
+ * moved-away pilcrow behaves like a deleted one, a moved-to pilcrow like an
+ * inserted one.
+ */
+export type ParagraphMarkKind = 'pPrIns' | 'pPrDel' | 'pPrMoveFrom' | 'pPrMoveTo';
+
+/** Whether the marker denotes an *insertion*-like edit (accept clears, reject joins). */
+export function isParagraphMarkInsertionLike(kind: ParagraphMarkKind): boolean {
+  return kind === 'pPrIns' || kind === 'pPrMoveTo';
 }
 
 export interface ParagraphPropertyChangeSite {
@@ -82,8 +95,9 @@ export interface TableCellMarkerSite {
 }
 
 /**
- * Walk the document and collect every paragraph that carries a
- * `pPrIns` or `pPrDel` attr with the given revision id.
+ * Walk the document and collect every paragraph that carries a paragraph-mark
+ * revision attr (`pPrIns`, `pPrDel`, `pPrMoveFrom`, `pPrMoveTo`) with the
+ * given revision id.
  */
 export function findParagraphMarkSites(
   state: EditorState,
@@ -92,13 +106,11 @@ export function findParagraphMarkSites(
   const sites: ParagraphMarkSite[] = [];
   state.doc.descendants((node, pos) => {
     if (node.type.name !== 'paragraph') return;
-    const ins = node.attrs.pPrIns as { revisionId: number } | null;
-    const del = node.attrs.pPrDel as { revisionId: number } | null;
-    if (ins && ins.revisionId === revisionId) {
-      sites.push({ pos, node, kind: 'pPrIns' });
-    }
-    if (del && del.revisionId === revisionId) {
-      sites.push({ pos, node, kind: 'pPrDel' });
+    for (const kind of ['pPrIns', 'pPrDel', 'pPrMoveFrom', 'pPrMoveTo'] as const) {
+      const info = node.attrs[kind] as { revisionId: number } | null;
+      if (info && info.revisionId === revisionId) {
+        sites.push({ pos, node, kind });
+      }
     }
   });
   return sites;
@@ -447,18 +459,24 @@ export function joinParagraphWithNext(
   // the SECOND paragraph (the one whose mark survives the join).
   if (options.inheritFromSecond) {
     // Replace para's attrs with nextPara's attrs first, then join.
-    tr.setNodeMarkup(paraStart, undefined, { ...nextPara.attrs, pPrIns: null, pPrDel: null });
+    tr.setNodeMarkup(paraStart, undefined, {
+      ...nextPara.attrs,
+      pPrIns: null,
+      pPrDel: null,
+      pPrMoveFrom: null,
+      pPrMoveTo: null,
+    });
   }
   // `tr.join(pos)` joins the block ending immediately before `pos` with
   // the block starting at `pos`. `nextParaStart` is between the two paragraphs.
   tr.join(nextParaStart);
 }
 
-/** Clear pPrIns/pPrDel attrs on the paragraph at `paraStart`. */
+/** Clear a paragraph-mark revision attr on the paragraph at `paraStart`. */
 export function clearParagraphMarkRevision(
   tr: Transaction,
   paraStart: number,
-  kind: 'pPrIns' | 'pPrDel'
+  kind: ParagraphMarkKind
 ): void {
   const para = tr.doc.nodeAt(paraStart);
   if (!para) return;

@@ -452,6 +452,7 @@ export interface ParagraphAttrs {
     listNumFmt?: NumberFormat;
     listStartOverride?: number;
     loneBookmarkEndIds?: number[];
+    moveRangeMarkers?: MoveRangeMarker[] | null;
     // (undocumented)
     numPr?: {
         numId?: number;
@@ -478,6 +479,8 @@ export interface ParagraphAttrs {
     pPrChange?: ParagraphPropertyChange[] | null;
     pPrDel?: RevisionInfo | null;
     pPrIns?: RevisionInfo | null;
+    pPrMoveFrom?: RevisionInfo | null;
+    pPrMoveTo?: RevisionInfo | null;
     renderedPageBreakBefore?: boolean;
     // (undocumented)
     sectionBreakType?: 'nextPage' | 'continuous' | 'oddPage' | 'evenPage';

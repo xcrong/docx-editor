@@ -117,6 +117,33 @@ export function extractTrackedChanges(state: EditorState | null): TrackedChanges
           revisionId: del.revisionId,
         });
       }
+      // Paragraph-mark move revisions (`<w:pPr><w:rPr><w:moveFrom/>` /
+      // `<w:moveTo/>`) resolve exactly like the deleted/inserted pilcrow
+      // pair, so they surface as the same card types — a moved-away mark is a
+      // deleted mark, a moved-to mark an inserted one. No new i18n labels or
+      // adapter branches needed; Accept/Reject round-trips
+      // `acceptChangeById` / `rejectChangeById` as for ins/del.
+      const pPrMove = [
+        { kind: 'pPrMoveFrom', type: 'paragraphMarkDeletion' as const },
+        { kind: 'pPrMoveTo', type: 'paragraphMarkInsertion' as const },
+      ];
+      for (const { kind, type } of pPrMove) {
+        const info = node.attrs[kind] as {
+          revisionId: number;
+          author: string;
+          date: string | null;
+        } | null;
+        if (!info) continue;
+        raw.push({
+          type,
+          text: node.textContent || '',
+          author: info.author || '',
+          date: info.date ?? undefined,
+          from: pos,
+          to: pos + node.nodeSize,
+          revisionId: info.revisionId,
+        });
+      }
       // Paragraph-property changes — one entry per (id, author, date) entry
       // in the pPrChange array. Reject restores prior values; accept clears.
       const pPrChange = node.attrs.pPrChange as Array<{

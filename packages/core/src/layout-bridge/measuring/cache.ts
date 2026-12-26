@@ -314,6 +314,8 @@ export function hashParagraphBlock(block: ParagraphBlock): string {
     // cache entry, or the second-painted doc inherits the first's pilcrow.
     if (attrs.pPrIns) parts.push(`pins:${attrs.pPrIns.revisionId}`);
     if (attrs.pPrDel) parts.push(`pdel:${attrs.pPrDel.revisionId}`);
+    if (attrs.pPrMoveFrom) parts.push(`pmfrom:${attrs.pPrMoveFrom.revisionId}`);
+    if (attrs.pPrMoveTo) parts.push(`pmto:${attrs.pPrMoveTo.revisionId}`);
     // Property-change histories paint a margin change bar (and the pilcrow
     // glyph for paraRPrChange) — same-text paragraphs with different
     // histories must not share a measurement. Presence-only: the prior

@@ -385,6 +385,10 @@ export type ParagraphAttrs = {
   pPrIns?: import('../types/content/trackedChange').RevisionInfo | null;
   /** Tracked-change marker on the paragraph mark (`<w:pPr><w:rPr><w:del/>`). */
   pPrDel?: import('../types/content/trackedChange').RevisionInfo | null;
+  /** Paragraph-mark move-from (`w:pPr/w:rPr/w:moveFrom`) — deletion-like cue. */
+  pPrMoveFrom?: import('../types/content/trackedChange').RevisionInfo | null;
+  /** Paragraph-mark move-to (`w:pPr/w:rPr/w:moveTo`) — insertion-like cue. */
+  pPrMoveTo?: import('../types/content/trackedChange').RevisionInfo | null;
   /**
    * Paragraph property changes (`<w:pPrChange>`). Carried from the PM
    * paragraph node so the painter can render the margin change bar and the
