@@ -477,7 +477,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, getCurrentInstance } from 'vue';
+import { ref, computed } from 'vue';
 import type { StyleDefinitions } from '@xcrong/docx-editor-core/types/document';
 import { useEffectiveFont } from '../composables/useEffectiveFont';
 import type { EditorView } from 'prosemirror-view';
@@ -506,6 +506,7 @@ import {
   DEFAULT_ZOOM_PERCENT,
 } from './Toolbar/presets';
 import { useToolbarDropdowns } from '../composables/useToolbarDropdowns';
+import { useShowReviewGroup } from '../composables/useShowReviewGroup';
 import { useToolbarFontSize } from '../composables/useToolbarFontSize';
 import { useParagraphStyleOptions } from '../composables/useParagraphStyleOptions';
 import { useTranslation } from '../i18n';
@@ -660,43 +661,10 @@ const ctx = computed<SelectionContext>(() => {
 // Tracked-changes review state (7.6/7.7): Accept/Reject disable when the
 // cursor is not inside an insertion/deletion.
 const inTrackedChange = computed(() => ctx.value.inInsertion || ctx.value.inDeletion);
-// Mirror React: show the review group when the host wires any review
-// listener, except in `viewing` mode or when the sidebar is closed
-// (`commentsSidebarOpen === false`), unless `showReviewControls`
-// explicitly overrides. Two Vue
-// gotchas documented here: (1) `useAttrs()` cannot be used — declared emit
-// listeners are excluded from attrs by `setFullProps` (`!isEmitListener`
-// guard), so `vnode.props` (raw props, listeners included) is the only
-// read that sees them. (2) Presence must be read via `'showReviewControls'
-// in vnodeProps` — Vue Boolean-casts an absent optional boolean prop to
-// `false`, so `props.showReviewControls !== undefined` would always be
-// true and permanently hide the group. The computed is deliberately named
-// `showReviewGroup` (not `showReviewControls`): the prop of the same name
-// would shadow it in the template.
-const instance = getCurrentInstance();
-const showReviewGroup = computed(() => {
-  const vnodeProps = instance?.vnode.props ?? {};
-  // Explicit opt-in/opt-out wins. NOTE: presence must be read from raw
-  // vnode props — `props.showReviewControls !== undefined` does NOT work
-  // here because Vue Boolean-casts an absent optional boolean prop to
-  // `false`, which would permanently shadow the listener sniffing below.
-  if ('showReviewControls' in vnodeProps) return !!props.showReviewControls;
-  const hasListeners = !!(
-    vnodeProps.onReviewAccept ||
-    vnodeProps.onReviewReject ||
-    vnodeProps.onReviewAcceptAll ||
-    vnodeProps.onReviewRejectAll ||
-    vnodeProps.onReviewPrev ||
-    vnodeProps.onReviewNext
-  );
-  // `viewing` is read-only: hide the group. `editing`/`suggesting` (and an
-  // absent `editorMode`, for standalone `<Toolbar>` use) keep the legacy
-  // listener-sniffing behavior. A closed sidebar hides the group; an
-  // absent `commentsSidebarOpen` (standalone use) keeps legacy behavior.
-  if (props.editorMode !== undefined)
-    return props.editorMode !== 'viewing' && props.commentsSidebarOpen !== false && hasListeners;
-  return props.commentsSidebarOpen !== false && hasListeners;
-});
+// The computed is deliberately named `showReviewGroup` (not
+// `showReviewControls`): the prop of the same name would shadow it in the
+// template. See `useShowReviewGroup` for the visibility rules.
+const showReviewGroup = useShowReviewGroup(props);
 
 // =========================================================================
 // Derived state for toolbar display

@@ -252,40 +252,10 @@
             @remove="handleHfRemove"
           />
 
-          <!-- HF selection overlay: blue highlight rects for a drag-selected range
-               in the painted header/footer. Coords are viewport-relative (position:
-               fixed), recomputed on every HF transaction and on scroll/resize. -->
-          <div
-            v-for="(rect, i) in hfEdit ? hfSelectionRects : []"
-            :key="`hf-sel-${i}-${rect.top}-${rect.left}`"
-            class="vue-hf-sel-rect"
-            aria-hidden="true"
-            :style="{
-              position: 'fixed',
-              top: `${rect.top}px`,
-              left: `${rect.left}px`,
-              width: `${rect.width}px`,
-              height: `${rect.height}px`,
-              background: 'var(--doc-selection)',
-              pointerEvents: 'none',
-              zIndex: 9998,
-            }"
-          />
-
-          <div
-            v-if="hfEdit && hfCaretRect"
-            aria-hidden="true"
-            :style="{
-              position: 'fixed',
-              top: `${hfCaretRect.top}px`,
-              left: `${hfCaretRect.left}px`,
-              width: '2px',
-              height: `${hfCaretRect.height}px`,
-              background: '#4285f4',
-              pointerEvents: 'none',
-              zIndex: 9999,
-              animation: 'hf-caret-blink 1.06s steps(1) infinite',
-            }"
+          <HfSelectionOverlay
+            :active="hfEdit !== null"
+            :rects="hfSelectionRects"
+            :caret="hfCaretRect"
           />
 
           <ImageSelectionOverlay
@@ -300,16 +270,9 @@
           />
 
           <!-- Plugin overlays (highlights, annotations) — same slot React
-             renders: absolute inset over the pages, passive (pointer-events:
-             none), above the image selection overlay and below the decoration
-             layer so plugin marks never steal clicks or cover decorations. -->
-          <div
-            v-if="pluginOverlays"
-            class="paged-editor__plugin-overlays"
-            :style="pluginOverlaysStyle"
-          >
-            <PluginOverlaysSlot :content="pluginOverlays" />
-          </div>
+             renders: absolute inset over the pages, passive, above the image
+             selection overlay and below the decoration layer. -->
+          <PluginOverlaysLayer v-if="pluginOverlays" :content="pluginOverlays" />
 
           <DecorationLayer
             :get-view="getEditorViewForDecorations"
@@ -332,36 +295,14 @@
             <MaterialSymbol name="add_comment" :size="16" />
           </button>
 
-          <!-- Table quick-action "+" button — appears on hover near a
-             table edge. Hovering the button cancels the hide-debounce
-             so the user can actually reach it. -->
-          <button
+          <!-- Table quick-action "+" button — appears on hover near a table edge. -->
+          <TableInsertButton
             v-if="tableInsertButton && !readOnly"
-            type="button"
-            class="docx-editor-vue__table-insert-btn"
-            :style="{
-              left: tableInsertButton.x + 'px',
-              top: tableInsertButton.y + 'px',
-            }"
-            :title="
-              tableInsertButton.type === 'row' ? 'Insert row below' : 'Insert column to the right'
-            "
-            :aria-label="
-              tableInsertButton.type === 'row' ? 'Insert row below' : 'Insert column to the right'
-            "
-            @mousedown="handleTableInsertClick"
-            @mouseenter="clearTableInsertTimer"
-            @mouseleave="tableInsertButton = null"
-          >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-              <path
-                d="M6 1v10M1 6h10"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-              />
-            </svg>
-          </button>
+            :button="tableInsertButton"
+            @insert="handleTableInsertClick"
+            @hold="clearTableInsertTimer"
+            @dismiss="tableInsertButton = null"
+          />
 
           <SidebarChromeOverlay
             :overlay-mode="sidebarOverlayMode"
@@ -456,26 +397,10 @@
 </template>
 
 <script setup lang="ts">
-import {
-  ref,
-  shallowRef,
-  computed,
-  watch,
-  onMounted,
-  onBeforeUnmount,
-  nextTick,
-  type CSSProperties,
-} from 'vue';
+import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import type { EditorView } from 'prosemirror-view';
-import { TextSelection } from 'prosemirror-state';
 import { getSelectionInfo as getSelectionInfoImpl } from '../utils/refApiQueries';
 import { extractSelectionState } from '@xcrong/docx-editor-core/prosemirror';
-import {
-  nearestHfHostEl,
-  resolveHfOverlay,
-  type HfCaretRect,
-  type HfSelectionRect,
-} from '../utils/domQueries';
 import Toolbar from './Toolbar.vue';
 import TableToolbar from './ui/TableToolbar.vue';
 import DecorationLayer from './DecorationLayer.vue';
@@ -497,7 +422,9 @@ import DocxEditorOverlays from './DocxEditor/DocxEditorOverlays.vue';
 import { LoadingIndicatorSlot } from './DocxEditor/loadingSlot';
 import { PlaceholderSlot } from './DocxEditor/placeholderSlot';
 import DefaultPlaceholder from './DocxEditor/DefaultPlaceholder.vue';
-import PluginOverlaysSlot from './DocxEditor/pluginOverlaysSlot';
+import PluginOverlaysLayer from './DocxEditor/PluginOverlaysLayer.vue';
+import HfSelectionOverlay from './DocxEditor/HfSelectionOverlay.vue';
+import TableInsertButton from './DocxEditor/TableInsertButton.vue';
 import LocalizedAgentPanel from './DocxEditor/LocalizedAgentPanel.vue';
 import HyperlinkPopup from './ui/HyperlinkPopup.vue';
 import type { TrackedChangeEntry } from './sidebar/sidebarUtils';
@@ -531,6 +458,8 @@ import { useSelectionSync } from '../composables/useSelectionSync';
 import { useMenuActions } from '../composables/useMenuActions';
 import { useDocumentLifecycle } from '../composables/useDocumentLifecycle';
 import { useDocxEditorRefApi } from '../composables/useDocxEditorRefApi';
+import { useHfOverlay } from '../composables/useHfOverlay';
+import { useBookmarkOptions } from '../composables/useBookmarkOptions';
 import { useControllableBoolean } from '../composables/useControllableBoolean';
 import { useAgentPanelOpen } from '../composables/useAgentPanelOpen';
 import type { Document } from '@xcrong/docx-editor-core/types/document';
@@ -626,20 +555,6 @@ const stateTick = ref(0);
 const contentChangeSubscribers = new Set<(document: unknown) => void>();
 const selectionChangeSubscribers = new Set<(selection: unknown) => void>();
 const syncCoordinator = new LayoutSelectionGate();
-// Mirrors React's `pluginOverlaysStyles` (DocxEditor/internals/styles.ts):
-// absolute over the pages container, no pointer capture, visible overflow so
-// overlays can extend past the page edge, above painter chrome but below the
-// sidebar.
-const pluginOverlaysStyle: CSSProperties = {
-  position: 'absolute',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  pointerEvents: 'none',
-  overflow: 'visible',
-  zIndex: 8,
-};
 const showFindReplace = ref(false);
 const showHyperlink = ref(false);
 const showInsertSymbol = ref(false);
@@ -810,36 +725,6 @@ const styleDefinitions = computed(() => {
   void stateTick.value;
   return getDocument()?.package?.styles ?? undefined;
 });
-// HF caret + drag-selection overlay for the painted header/footer (mirror of
-// React's `applyHfOverlay`); details live in `../utils/domQueries`.
-const hfCaretRect = ref<HfCaretRect | null>(null);
-const hfSelectionRects = ref<HfSelectionRect[]>([]);
-function applyHfOverlay(
-  view: EditorView,
-  position: 'header' | 'footer',
-  hostEl?: HTMLElement | null
-) {
-  const container = pagesRef.value;
-  if (!container) {
-    clearHfOverlay();
-    return;
-  }
-  const overlay = resolveHfOverlay(
-    container,
-    view,
-    position,
-    zoom.value || 1,
-    document,
-    hostEl ?? null
-  );
-  hfCaretRect.value = overlay.caret;
-  hfSelectionRects.value = overlay.selection;
-}
-function clearHfOverlay() {
-  hfCaretRect.value = null;
-  hfSelectionRects.value = [];
-}
-
 useFontLifecycle(
   () => props.fonts,
   (err) => {
@@ -855,79 +740,22 @@ const activeFormattingView = useActiveFormattingView({
   editorView,
 });
 
-// Registered in onMounted because `hfEdit` is destructured later in this script setup (TDZ).
-onMounted(() => {
-  setHfTransactionListener((_rId, view) => {
-    // Re-derive toolbar state against the HF selection (incl. selection-only
-    // moves the HF dispatch never reports to stateTick) — parity with React (#749).
-    stateTick.value++;
-    // Defer a frame so the painter repaints, then re-measure the painted HF rect.
-    requestAnimationFrame(() => {
-      const edit = hfEdit.value;
-      if (!edit) return;
-      applyHfOverlay(view, edit.position, edit.hostEl);
-      const hfEl = nearestHfHostEl(edit.position, edit.hostEl);
-      const viewport = pagesViewportRef.value;
-      if (!hfEl || !viewport) return;
-      const el = hfEl.getBoundingClientRect();
-      const vp = viewport.getBoundingClientRect();
-      const z = zoom.value || 1;
-      hfEdit.value = {
-        ...edit,
-        targetRect: {
-          top: (el.top - vp.top + viewport.scrollTop) / z,
-          left: (el.left - vp.left + viewport.scrollLeft) / z,
-          width: el.width / z,
-          height: el.height / z,
-        },
-      };
-    });
-  });
-  watch(
-    () => hfEdit.value,
-    (e) => {
-      if (!e) {
-        clearHfOverlay();
-        return;
-      }
-      // Collapse body PM selection + blur the body view so the user doesn't
-      // see two carets (body + header) at once and stray keystrokes can't
-      // land in the body before the HF view reclaims focus.
-      const view = editorView.value;
-      if (view) {
-        try {
-          const tr = view.state.tr.setSelection(TextSelection.create(view.state.doc, 0));
-          view.dispatch(tr);
-        } catch {
-          // selection may be invalid mid-transition; overlay is gated on
-          // `isHfEditing` so the body caret stays hidden anyway.
-        }
-        (view.dom as HTMLElement).blur?.();
-      }
-      // Force the selection overlay to re-render so the body caret disappears.
-      selectionSync.updateSelectionOverlay();
-    }
-  );
-
-  // HF caret uses position:fixed — recompute on scroll/resize so it follows the painted span.
-  let rafScroll = 0;
-  function onHfScroll() {
-    if (!hfEdit.value || rafScroll) return;
-    rafScroll = requestAnimationFrame(() => {
-      rafScroll = 0;
-      const hf = hfEdit.value;
-      if (!hf?.headerFooter) return;
-      const view = getHfPmView(hf.headerFooter);
-      if (view) applyHfOverlay(view, hf.position, hf.hostEl);
-    });
-  }
-  window.addEventListener('scroll', onHfScroll, true);
-  window.addEventListener('resize', onHfScroll);
-  onBeforeUnmount(() => {
-    if (rafScroll) cancelAnimationFrame(rafScroll);
-    window.removeEventListener('scroll', onHfScroll, true);
-    window.removeEventListener('resize', onHfScroll);
-  });
+// HF caret + drag-selection overlay + the HF transaction plumbing that keeps
+// it in sync (extracted to keep this SFC under the eslint max-lines cap).
+const { hfCaretRect, hfSelectionRects, applyHfOverlay } = useHfOverlay({
+  editorView,
+  pagesRef,
+  pagesViewportRef,
+  zoom,
+  stateTick,
+  // Deferred bindings: `hfEdit` comes from `usePagesPointer` and
+  // `updateSelectionOverlay` from `useSelectionSync`, both later in setup (#749).
+  get hfEdit() {
+    return hfEdit;
+  },
+  getHfPmView,
+  setHfTransactionListener,
+  updateSelectionOverlay: () => updateSelectionOverlay(),
 });
 
 // Sidebar-aware layout (shift/ruler/min-width; overlay keeps page centered).
@@ -961,25 +789,8 @@ const resolvedCommentIdsKey = computed(() =>
 );
 watch(resolvedCommentIdsKey, () => reLayout());
 
-const bookmarkOptions = computed(() => {
-  void stateTick.value;
-  const view = editorView.value;
-  if (!view) return [];
-  const seen = new Set<string>();
-  const options: Array<{ name: string; label?: string }> = [];
-  view.state.doc.descendants((node) => {
-    const bookmarks = node.attrs?.bookmarks as Array<{ name?: string }> | undefined;
-    if (!bookmarks) return true;
-    for (const bookmark of bookmarks) {
-      const name = bookmark.name;
-      if (!name || name.startsWith('_') || seen.has(name)) continue;
-      seen.add(name);
-      options.push({ name, label: name });
-    }
-    return true;
-  });
-  return options.sort((a, b) => a.name.localeCompare(b.name));
-});
+// Bookmark names for the Insert > Hyperlink picker (extracted, see the composable).
+const bookmarkOptions = useBookmarkOptions({ editorView, stateTick });
 
 // One comment/revision ID allocator per editor instance (monotonic, no reuse),
 // shared by the comment lifecycle and management composables so comment and

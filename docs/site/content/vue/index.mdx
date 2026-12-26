@@ -61,7 +61,7 @@ Every export is in the [Vue API reference](/docs/1.x/api/vue).
 
 ## Parity with React
 
-`scripts/parity/parity.contract.json` lists every public prop and ref member shipped under either adapter, grouped as paired, deferred-in-Vue, or adapter-specific. CI parses both packages' API snapshots and fails when the contract changes without an update. Deferred-in-Vue items today include the `agentPanel` prop, the controlled `comments` prop, `onSave`/clipboard callbacks, and the plugin overlay surface. Items in the paired bucket are expected to behave the same in both adapters.
+`scripts/parity/parity.contract.json` lists every public prop and ref member shipped under either adapter, grouped as paired, deferred-in-Vue, or adapter-specific. CI parses both packages' API snapshots and fails when the contract changes without an update. Nothing is deferred in Vue today — every React `DocxEditorProps` member is paired — and `showMenuBar` is the one Vue-specific prop. Items in the paired bucket are expected to behave the same in both adapters.
 
 ## Agent integration
 
@@ -76,7 +76,7 @@ const { executeToolCall, toolSchemas } = useAgentBridge({
 });
 ```
 
-Use the composable instead of the React hook. The server route can still use `@xcrong/docx-editor-agents/ai-sdk/server`. The React-only `agentPanel` prop has no Vue equivalent yet; render the chat UI components next to the editor (see [Vue examples](/docs/1.x/vue/examples)).
+Use the composable instead of the React hook. The server route can still use `@xcrong/docx-editor-agents/ai-sdk/server`. The `agentPanel` prop mounts the same resizable panel as React; pass `render: ({ close }) => vnode`, and optionally `open`/`onOpenChange` for controlled mode (see [Vue examples](/docs/1.x/vue/examples)).
 
 ## Next steps
 
