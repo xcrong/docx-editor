@@ -470,7 +470,7 @@ import { useKeyboardShortcuts } from '../composables/useKeyboardShortcuts';
 import { provideDocxPortalClass } from '../composables/usePortalClass';
 import { useCommentManagement } from '../composables/useCommentManagement';
 import { useHostCallbacks } from '../composables/useHostCallbacks';
-import { useHostCopyCallback } from '../composables/useHostCopyCallback';
+import { useHostClipboardCallbacks } from '../composables/useHostClipboardCallbacks';
 import { useCommentLifecycle } from '../composables/useCommentLifecycle';
 import { useImageActions } from '../composables/useImageActions';
 import { useContextMenus } from '../composables/useContextMenus';
@@ -522,6 +522,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   onPrint: undefined,
   onSave: undefined,
   onCopy: undefined,
+  onCut: undefined,
   onOpen: undefined,
   disableFindReplaceShortcuts: false,
   renderLogo: undefined,
@@ -663,8 +664,9 @@ setSaveCommentsProvider(() => comments.value);
 // Host-facing comment callbacks + onEditorViewReady wiring (the `onComment*` /
 // `onEditorViewReady` props), threaded into the comment composables below.
 const { commentCallbacks } = useHostCallbacks(props, editorView);
-// The `onCopy` prop fires from the content containers' `copy` events (#195).
-useHostCopyCallback({ props, containers: [hiddenPmRef, pagesRef] });
+// The clipboard props (`onCopy` / `onCut` / `onPaste`) fire from the content
+// containers' clipboard events (#195, #196, #198).
+useHostClipboardCallbacks({ props, containers: [hiddenPmRef, pagesRef] });
 // ─── Document-state derived computed refs ─────────────────────────────────
 // Active section's properties drive the horizontal ruler (margins + indents).
 // React reads `package.document.finalSectionProperties` for the same purpose;
@@ -1121,9 +1123,11 @@ const {
   openHyperlinkDialog: () => void (showHyperlink.value = true),
   startAddComment: handleStartAddComment,
   navigateToBookmark,
-  // Image copy writes the clipboard via `navigator.clipboard.write`, so no DOM
-  // `copy` event reaches the listener `useHostCopyCallback` installs.
+  // Image copy/cut write the clipboard via `navigator.clipboard.write`, so no
+  // DOM `copy`/`cut` event reaches the listener `useHostClipboardCallbacks`
+  // installs (#195, #196).
   onCopy: () => props.onCopy?.(),
+  onCut: () => props.onCut?.(),
 });
 
 const { handleMenuAction, handleMenuTableInsert } = useMenuActions({

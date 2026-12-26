@@ -109,6 +109,8 @@ export interface DocxEditorProps {
   onPrint?: () => void;
   /** Callback when content is copied */
   onCopy?: () => void;
+  /** Callback when content is cut */
+  onCut?: () => void;
   /**
    * Callback fired once the editor serializes the document on save/download,
    * with the .docx bytes. The `save()` ref method fires it too.

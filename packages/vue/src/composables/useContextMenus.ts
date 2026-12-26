@@ -78,6 +78,12 @@ export interface UseContextMenusOptions {
    * listener misses it. (#195)
    */
   onCopy?: () => void;
+  /**
+   * Fires after an image is cut. The image branch writes the clipboard via
+   * `copyImageToClipboard` (no DOM `cut` event), so the editor's container
+   * listener misses it. Text cut stays with the DOM `cut` event path. (#196)
+   */
+  onCut?: () => void;
 }
 
 export interface UseContextMenusReturn {
@@ -272,6 +278,7 @@ export function useContextMenus(opts: UseContextMenusOptions): UseContextMenusRe
             view.dispatch(view.state.tr.delete(pos, pos + node.nodeSize));
             opts.selectedImage.value = null;
           }
+          opts.onCut?.();
         } else {
           // Focus the hidden PM first so the browser's clipboard op targets it.
           // The hidden editor is off-screen (left: -9999px) and not focused
