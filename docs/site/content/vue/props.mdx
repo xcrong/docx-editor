@@ -374,7 +374,40 @@ import { DocxEditor } from '@xcrong/docx-editor-vue';
 
 ### Agents
 
-The React `agentPanel` prop has no Vue equivalent (deferred in the parity contract), and there is no `#agentPanel` slot. Wire the agent toolkit with the `useAgentBridge` composable and render your chat UI beside the editor:
+`:agent-panel` mounts the same right-hand panel as React — header, close button, drag-resize handle, and a toolbar toggle — and takes the same `AgentPanelOptions` shape (`render`, `open`, `onOpenChange`, `showToolbarButton`, `toolbarBadge`, `title`, `icon`, `defaultWidth`, `minWidth`, `maxWidth`). `render` receives `{ close }` and returns a `VNodeChild`.
+
+Three control patterns:
+
+- **Uncontrolled:** `:agent-panel="{ render }"` — the toolbar button and the panel close button toggle it; the drag width persists to localStorage.
+- **Controlled:** `:agent-panel="{ render, open, onOpenChange }"` — you own the open state (e.g. tied to a global menu).
+- **Headless:** omit `agentPanel` and drive the toolkit through `useAgentBridge`, rendering the chat pane beside the editor yourself.
+
+```vue
+<script setup lang="ts">
+import { h, useTemplateRef } from 'vue';
+import { DocxEditor, type DocxEditorRef } from '@xcrong/docx-editor-vue';
+import { useAgentBridge } from '@xcrong/docx-editor-agents/vue';
+
+const editor = useTemplateRef<DocxEditorRef>('editor');
+const { executeToolCall, toolSchemas } = useAgentBridge({
+  editorRef: editor,
+  author: 'Assistant',
+});
+
+// `render` returns a VNodeChild; `close` hides the panel.
+const agentPanel = {
+  render: ({ close }: { close: () => void }) => h(MyChatUI, { onClose: close }),
+};
+</script>
+
+<template>
+  <DocxEditor ref="editor" :document-buffer="buf" :agent-panel="agentPanel" />
+</template>
+```
+
+For a controlled panel add `open` and `onOpenChange(open)` to the same object; pass `showToolbarButton: false` to drop the toolbar toggle. The full option table and chat UI components are under [Agents → Live editor](/docs/1.x/agents/live-editor).
+
+Without `agentPanel` (headless), wire the toolkit yourself and mount your pane next to the editor:
 
 ```vue
 <script setup lang="ts">

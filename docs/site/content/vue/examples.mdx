@@ -184,7 +184,35 @@ The Vue adapter ships `:external-plugins` for the y-prosemirror plugins and `:ex
 
 ## Agent chat next to the editor
 
-Vue exposes the agent toolkit through the `useAgentBridge` composable. There is no `agentPanel` prop or slot in the Vue adapter (React-only for now), so render the chat UI beside the editor:
+Vue exposes the agent toolkit through the `useAgentBridge` composable and supports the `agentPanel` prop. Pass `:agent-panel="{ render }"` for the uncontrolled panel (toolbar toggle + close button, width persisted), add `open` and `onOpenChange` to the same object for controlled mode, or omit it and render your own chat pane beside the editor:
+
+```vue
+<script setup lang="ts">
+import { h } from 'vue';
+import { DocxEditor } from '@xcrong/docx-editor-vue';
+import { AgentChatLog, AgentComposer } from '@xcrong/docx-editor-agents/vue';
+
+defineProps<{ buf: ArrayBuffer }>();
+
+const agentPanel = {
+  render: ({ close }: { close: () => void }) =>
+    h('div', { style: 'display: flex; flex-direction: column; flex: 1; min-height: 0' }, [
+      h(AgentChatLog, { messages, loading }),
+      h(AgentComposer, {
+        modelValue: input,
+        'onUpdate:modelValue': (v: string) => (input = v),
+        onSubmit: send,
+      }),
+    ]),
+};
+</script>
+
+<template>
+  <DocxEditor :document-buffer="buf" :agent-panel="agentPanel" />
+</template>
+```
+
+Headless mode — omit `agentPanel` and drive the toolkit directly:
 
 ```vue
 <script setup lang="ts">

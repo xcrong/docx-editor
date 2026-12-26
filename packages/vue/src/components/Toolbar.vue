@@ -462,6 +462,16 @@
       :model-value="editorMode"
       @update:model-value="(m: any) => $emit('mode-change', m)"
     />
+    <!-- 18. Agent panel toggle — mirrors React's DocxEditorToolbar
+         AgentPanelToggle placement (after the editing-mode dropdown). -->
+    <template v-if="agentPanel && agentPanel.showToolbarButton !== false">
+      <span class="divider" />
+      <AgentPanelToggle
+        :active="!!agentPanelOpen"
+        :badge="agentPanel.toolbarBadge"
+        @click="emit('toggle-agent-panel')"
+      />
+    </template>
     <slot name="toolbar-extra" />
   </div>
 </template>
@@ -478,6 +488,8 @@ import MaterialSymbol from './ui/MaterialSymbol.vue';
 import ColorPicker from './ui/ColorPicker.vue';
 import ReviewButtons from './ReviewButtons.vue';
 import EditingModeDropdown, { type EditorMode } from './EditingModeDropdown.vue';
+import AgentPanelToggle from './DocxEditor/AgentPanelToggle.vue';
+import type { AgentPanelOptions } from './DocxEditor/types';
 import ImageWrapDropdown from './ui/ImageWrapDropdown.vue';
 import ImageTransformDropdown, {
   type TransformAction as ImageTransformAction,
@@ -553,6 +565,11 @@ const props = defineProps<{
    * props, since Vue Boolean-casts an absent optional boolean to `false`.
    */
   showReviewControls?: boolean;
+  /** Agent panel options — drives the toolbar toggle button. Mirrors React's
+      DocxEditorToolbar `agentPanel` prop. */
+  agentPanel?: AgentPanelOptions;
+  /** Whether the agent panel is currently open (active state on the toggle). */
+  agentPanelOpen?: boolean;
 }>();
 
 const { t } = useTranslation();
@@ -571,6 +588,7 @@ const emit = defineEmits<{
   (e: 'zoom-out'): void;
   (e: 'zoom-set', level: number): void;
   (e: 'toggle-sidebar'): void;
+  (e: 'toggle-agent-panel'): void;
   (e: 'apply-style', styleId: string): void;
   (e: 'mode-change', mode: EditorMode): void;
   (e: 'review-accept'): void;
@@ -676,9 +694,7 @@ const showReviewGroup = computed(() => {
   // listener-sniffing behavior. A closed sidebar hides the group; an
   // absent `commentsSidebarOpen` (standalone use) keeps legacy behavior.
   if (props.editorMode !== undefined)
-    return (
-      props.editorMode !== 'viewing' && props.commentsSidebarOpen !== false && hasListeners
-    );
+    return props.editorMode !== 'viewing' && props.commentsSidebarOpen !== false && hasListeners;
   return props.commentsSidebarOpen !== false && hasListeners;
 });
 
