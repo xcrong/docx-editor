@@ -533,15 +533,15 @@ export function renderPage(
         );
         allFloatingImages.push(...extracted);
 
-        // Note: topAndBottom images are handled by measureParagraph as block images
-        // (they get their own line). No exclusion zones needed for them.
+        // Page/margin-pinned topAndBottom images float at their anchor and
+        // reserve a band; paragraph-relative ones stay block images on a line.
       }
     }
   }
 
-  // Collect floating image exclusion rectangles
+  // Collect floating image exclusion rectangles (topAndBottom reserves a band)
   for (const img of allFloatingImages) {
-    if (!floatingImageWrapsText(img)) continue;
+    if (!floatingImageWrapsText(img) && img.wrapType !== 'topAndBottom') continue;
 
     floatingRects.push({
       side: img.side,

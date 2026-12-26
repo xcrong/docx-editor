@@ -27,6 +27,7 @@ import { sanitizeHref } from '../../utils/sanitizeHref';
 import { renderTextBoxFragment } from '../renderTextBox';
 import { emuToPixels } from '../../utils/units';
 import { wrapsAroundText } from '../../docx/wrapTypes';
+import { isPageAnchoredTopAndBottomImage } from '../floatingImageFlow';
 import type { RenderContext, RenderPageOptions } from '../renderPage';
 
 /**
@@ -271,14 +272,18 @@ export function renderHeaderFooterContent(
 
       // Extract floating images and filter them from runs. Gate on the same
       // predicate the measurer uses (`position && (float || wrapsAroundText)`)
-      // so positioned inline/topAndBottom runs stay in-flow in both paths.
+      // so positioned inline/topAndBottom runs stay in-flow in both paths —
+      // except a `topAndBottom` image pinned to the page/margin, which the
+      // measurer treats as a positioned float (band + resolved anchor).
       const inlineRuns: typeof paragraphBlock.runs = [];
       for (const run of paragraphBlock.runs) {
         if (
           run.kind === 'image' &&
           'position' in run &&
           run.position &&
-          (run.displayMode === 'float' || wrapsAroundText(run.wrapType))
+          (run.displayMode === 'float' ||
+            wrapsAroundText(run.wrapType) ||
+            isPageAnchoredTopAndBottomImage(run))
         ) {
           const imgRun = run as {
             kind: 'image';
