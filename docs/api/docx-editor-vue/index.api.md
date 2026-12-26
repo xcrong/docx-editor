@@ -80,6 +80,7 @@ export interface DocxEditorProps {
     onFontsLoaded?: () => void;
     onModeChange?: (mode: EditorMode) => void;
     onOpen?: (file: File) => void | Promise<void>;
+    onPaste?: () => void;
     onPrint?: () => void;
     onRenderedDomContextReady?: (context: RenderedDomContext) => void;
     onSelectionChange?: (state: SelectionState | null) => void;

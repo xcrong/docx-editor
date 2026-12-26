@@ -26,7 +26,6 @@ const REACT_PROPS_NOT_YET_IN_VUE = new Set([
   'loadingIndicator',
   'printOptions',
   'onCut',
-  'onPaste',
   'comments',
   'pluginOverlays',
   'pluginSidebarItems',

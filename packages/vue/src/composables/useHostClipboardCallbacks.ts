@@ -1,19 +1,22 @@
 /**
- * Fires the host-facing clipboard props (`onCopy` / `onCut`) when the user
- * copies or cuts document content.
+ * Fires the host-facing clipboard props (`onCopy` / `onCut` / `onPaste`) when
+ * the user copies, cuts, or pastes document content.
  *
  * The listeners sit on the editor's content containers (the hidden ProseMirror
  * host and the painted pages) rather than the component root, so clipboard
  * events from chrome inputs — dialogs, the rename field — never fire them.
- * `copy` and `cut` bubble, which covers both the hidden view's keyboard ops and
- * the context menu's `execCommand('copy' | 'cut')`. Image clipboard ops write
- * through `navigator.clipboard.write` and fire no DOM event at all, so their
- * context-menu branch calls the prop directly.
+ * `copy`, `cut` and `paste` bubble, which covers the hidden view's keyboard ops
+ * and the context menu's `execCommand('copy' | 'cut')`. Image copy/cut writes
+ * through `navigator.clipboard.write` and fires no DOM event at all, and the
+ * context menu's paste reads through `navigator.clipboard.read` — its image and
+ * plain-text branches insert via a transaction, so those branches call the prop
+ * directly while its rich-HTML branch re-dispatches a synthetic bubbling
+ * `paste` event that arrives here instead (never both, #198).
  *
  * The callbacks are read off `props` at call time so a swapped callback is
  * honored (#720 pattern). Header/footer clipboard ops go through the off-screen
  * HF host that the engine appends to `<body>`, outside these containers.
- * (#195, #196)
+ * (#195, #196, #198)
  */
 
 import { watch, type Ref } from 'vue';
@@ -25,12 +28,14 @@ import { watch, type Ref } from 'vue';
 export interface HostClipboardProps {
   onCopy?: () => void;
   onCut?: () => void;
+  onPaste?: () => void;
 }
 
 /** DOM clipboard event → the host prop it reports. */
 const CLIPBOARD_EVENTS = [
   ['copy', 'onCopy'],
   ['cut', 'onCut'],
+  ['paste', 'onPaste'],
 ] as const;
 
 export interface UseHostClipboardCallbacksOptions {

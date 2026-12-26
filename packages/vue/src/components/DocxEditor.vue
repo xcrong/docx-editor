@@ -523,6 +523,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   onSave: undefined,
   onCopy: undefined,
   onCut: undefined,
+  onPaste: undefined,
   onOpen: undefined,
   disableFindReplaceShortcuts: false,
   renderLogo: undefined,
@@ -1123,11 +1124,14 @@ const {
   openHyperlinkDialog: () => void (showHyperlink.value = true),
   startAddComment: handleStartAddComment,
   navigateToBookmark,
-  // Image copy/cut write the clipboard via `navigator.clipboard.write`, so no
-  // DOM `copy`/`cut` event reaches the listener `useHostClipboardCallbacks`
-  // installs (#195, #196).
+  // Image copy/cut write the clipboard via `navigator.clipboard.write`, and the
+  // image / plain-text paste branches insert through a transaction, so none of
+  // them reach the container listener `useHostClipboardCallbacks` installs
+  // (#195, #196, #198). Rich-HTML paste re-dispatches a synthetic `paste`
+  // event, which that listener reports — the prop fires exactly once.
   onCopy: () => props.onCopy?.(),
   onCut: () => props.onCut?.(),
+  onPaste: () => props.onPaste?.(),
 });
 
 const { handleMenuAction, handleMenuTableInsert } = useMenuActions({
