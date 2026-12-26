@@ -1,9 +1,12 @@
 /**
- * Unit tests for contributesToHeaderFooterFlowHeight (issue #705).
+ * Unit tests for contributesToHeaderFooterFlowHeight (issue #705) and the
+ * shared out-of-flow predicate that keeps the flow height, the visual bounds
+ * cursor and the painter's stacking in lockstep (issue #175).
  *
  * Only IN-FLOW header/footer content grows the band that pushes the body
  * margin. Anchored / floating objects (page or margin-anchored shapes, e.g. a
- * letterhead) are positioned on the page and must NOT contribute.
+ * letterhead, a `<w:tblpPr>` floating table) are positioned on the page and
+ * must NOT contribute.
  */
 
 import { describe, test, expect } from 'bun:test';
@@ -16,6 +19,7 @@ import type {
   ImageBlock,
   Measure,
   ParagraphBlock,
+  TableBlock,
   TextBoxBlock,
 } from '../../layout-engine/types';
 
@@ -26,6 +30,14 @@ const paragraph: ParagraphBlock = {
 };
 
 const table: FlowBlock = { kind: 'table', id: 't', rows: [] };
+
+/** A `<w:tblpPr>` table: positioned at (tblpX, tblpY), not on the flow cursor. */
+const floatingTable: TableBlock = {
+  kind: 'table',
+  id: 'ft',
+  rows: [],
+  floating: { vertAnchor: 'page', horzAnchor: 'page', tblpX: 10, tblpY: 200 },
+};
 
 function image(anchored: boolean): ImageBlock {
   return {
@@ -53,12 +65,30 @@ describe('contributesToHeaderFooterFlowHeight', () => {
     expect(contributesToHeaderFooterFlowHeight(image(true))).toBe(false);
   });
 
-  test('inline text boxes count; floating / block text boxes do not', () => {
+  test('inline text boxes count; floating text boxes do not', () => {
     expect(contributesToHeaderFooterFlowHeight(textBox('inline'))).toBe(true);
     expect(contributesToHeaderFooterFlowHeight(textBox(undefined))).toBe(true);
     // A page-anchored letterhead text box (the #705 trigger).
     expect(contributesToHeaderFooterFlowHeight(textBox('float'))).toBe(false);
-    expect(contributesToHeaderFooterFlowHeight(textBox('block'))).toBe(false);
+    // A wrap-type float whose `displayMode` was left at the PM default is
+    // still a positioned object, not in-flow content.
+    expect(contributesToHeaderFooterFlowHeight({ ...textBox('inline'), wrapType: 'square' })).toBe(
+      false
+    );
+  });
+
+  test('topAndBottom (block) text boxes reserve a band and still count (#175)', () => {
+    // The painter stacks it and the visual bounds advance the cursor for it, so
+    // the band must count it too — otherwise the painted content overflows the
+    // band (the #705/#735 overlap failure mode).
+    expect(contributesToHeaderFooterFlowHeight(textBox('block'))).toBe(true);
+  });
+
+  test('floating tables do not count; inline tables do (#175)', () => {
+    // A `<w:tblpPr>` table paints at (tblpX, tblpY) and does not advance the
+    // painter's cursor, so it must not grow the band either.
+    expect(contributesToHeaderFooterFlowHeight(floatingTable)).toBe(false);
+    expect(contributesToHeaderFooterFlowHeight(table)).toBe(true);
   });
 
   test('structural breaks never count', () => {
@@ -168,5 +198,72 @@ describe('calculateHeaderFooterVisualBounds — anchored image block', () => {
 
   test('inline image still advances (stacked extent)', () => {
     expect(bounds([img(100, false), para(18)]).visualBottom).toBe(118);
+  });
+});
+
+/**
+ * A floating table is positioned, not in-flow: the visual bounds must match the
+ * painter, which stacks following blocks as if the table weren't there (#175,
+ * `renderHeaderFooterContent`). Flow height, bounds and painter now read one
+ * shared predicate (`isHeaderFooterInFlowBlock`).
+ */
+describe('calculateHeaderFooterVisualBounds — floating table', () => {
+  const para = (h: number): { block: ParagraphBlock; measure: Measure } => ({
+    block: { kind: 'paragraph', id: 'p', runs: [] },
+    measure: { kind: 'paragraph', lines: [], totalHeight: h },
+  });
+  const tbl = (h: number, floating: boolean): { block: TableBlock; measure: Measure } => ({
+    block: floating
+      ? { kind: 'table', id: 'ft', rows: [], floating: floatingTable.floating }
+      : { kind: 'table', id: 't', rows: [] },
+    measure: {
+      kind: 'table',
+      rows: [{ height: h, cells: [] }],
+      columnWidths: [200],
+      totalWidth: 200,
+      totalHeight: h,
+    },
+  });
+  const metrics = {
+    section: 'header' as const,
+    pageSize: { w: 744, h: 1123 },
+    margins: { top: 102, right: 72, bottom: 72, left: 72, header: 48, footer: 48 },
+  };
+  const bounds = (items: Array<{ block: FlowBlock; measure: Measure }>) => {
+    const blocks = items.map((i) => i.block);
+    const measures = items.map((i) => i.measure);
+    return calculateHeaderFooterVisualBounds(
+      blocks,
+      measures,
+      measures.reduce(
+        (s, m) =>
+          s + (m.kind === 'paragraph' ? m.totalHeight : m.kind === 'table' ? m.totalHeight : 0),
+        0
+      ),
+      metrics
+    );
+  };
+
+  test('a floating table does not advance the cursor', () => {
+    // float table(100) + para(18): visualBottom = 100 (float extent at the
+    // cursor), not 118.
+    expect(bounds([tbl(100, true), para(18)]).visualBottom).toBe(100);
+  });
+
+  test('an inline table still advances (stacked extent)', () => {
+    expect(bounds([tbl(100, false), para(18)]).visualBottom).toBe(118);
+  });
+
+  test('inline-only content: visualBottom equals the in-flow band height', () => {
+    // The consistency invariant — every block the flow-height predicate counts
+    // is exactly a block that advances the bounds cursor.
+    const items = [para(18), tbl(40, false), para(18)];
+    const flowHeight = items.reduce((s, i) => {
+      if (!contributesToHeaderFooterFlowHeight(i.block)) return s;
+      const m = i.measure;
+      return s + (m.kind === 'paragraph' ? m.totalHeight : m.kind === 'table' ? m.totalHeight : 0);
+    }, 0);
+    expect(bounds(items).visualBottom).toBe(flowHeight);
+    expect(flowHeight).toBe(76);
   });
 });
