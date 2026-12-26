@@ -339,6 +339,30 @@ const { executeToolCall, toolSchemas } = useAgentBridge({
 
 Full agent wiring in [Agents → Live editor](/docs/1.x/agents/live-editor).
 
+### Plugins
+
+`plugin-rendered-dom-context` is the same hand-off React takes: the `RenderedDomContext` your plugin host builds over the rendered pages. It is the core type from `@xcrong/docx-editor-core/plugin-api`, re-exported by `@xcrong/docx-editor-vue/plugin-api`, so a context built for either adapter works in both.
+
+```vue
+<script setup lang="ts">
+import { shallowRef } from 'vue';
+import { DocxEditor } from '@xcrong/docx-editor-vue';
+import type { RenderedDomContext } from '@xcrong/docx-editor-vue/plugin-api';
+
+// Your plugin host builds this once the pages are painted —
+// createRenderedDomContext(pagesContainer, zoom) from /plugin-api.
+const domContext = shallowRef<RenderedDomContext | null>(null);
+</script>
+
+<template>
+  <DocxEditor :document-buffer="buf" :plugin-rendered-dom-context="domContext" />
+</template>
+```
+
+The sidebar uses it as its last-resort anchor source: a card whose anchor neither the painted DOM nor the engine anchor pass can place resolves its Y through the context's `getRectsForRange`, matching React's sidebar. It is optional — comment and tracked-change cards anchor without it.
+
+The rest of the React plugin surface (`pluginOverlays`, `pluginSidebarItems`, `onRenderedDomContextReady`) is still deferred in Vue; see the parity contract.
+
 ## Next steps
 
 - [React props](/docs/1.x/react/props) for the full per-prop reference (identical semantics for paired props)

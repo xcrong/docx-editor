@@ -210,6 +210,7 @@
               :comments="comments"
               :tracked-changes="trackedChanges"
               :engine-anchor-positions="engineAnchorPositions"
+              :rendered-dom-context="props.pluginRenderedDomContext ?? null"
               :add-comment-y-position="addCommentYPosition"
               :show-resolved="true"
               :pages-container="pagesRef"
@@ -521,6 +522,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   theme: null,
   colorMode: 'light',
   externalPlugins: () => [],
+  pluginRenderedDomContext: undefined,
   showZoomControl: true,
   initialZoom: 1,
   toolbarExtra: undefined,

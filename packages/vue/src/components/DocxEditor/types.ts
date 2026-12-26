@@ -72,6 +72,8 @@ export interface DocxEditorProps {
   colorMode?: 'light' | 'dark' | 'system';
   /** External ProseMirror plugins supplied by the host app. */
   externalPlugins?: Plugin[];
+  /** Rendered DOM context from PluginHost (for sidebar position resolution). */
+  pluginRenderedDomContext?: RenderedDomContext | null;
   /** Whether to show the zoom controls in the toolbar. */
   showZoomControl?: boolean;
   /** Initial zoom level. */
