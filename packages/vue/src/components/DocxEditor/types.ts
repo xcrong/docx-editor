@@ -77,6 +77,12 @@ export interface DocxEditorProps {
   initialZoom?: number;
   /** Custom toolbar content appended after the built-in controls. */
   toolbarExtra?: () => VNodeChild;
+  /**
+   * Custom content rendered while the document buffer is being parsed. Takes a
+   * render function (like `renderLogo` / `toolbarExtra`) or a plain
+   * `VNodeChild`. Omit to keep the default `Loading...` text.
+   */
+  loadingIndicator?: VNodeChild | (() => VNodeChild);
   /** Additional CSS class name on the editor root. */
   className?: string;
   /** Additional inline styles on the editor root. */
