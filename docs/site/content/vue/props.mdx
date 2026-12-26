@@ -211,8 +211,11 @@ These React callbacks are also available as props, so the `@kebab-case` listener
 | `onDocumentNameChange` | `@document-name-change` |
 | `onEditorViewReady` | `@editor-view-ready` |
 | `onPrint` | `@print` |
+| `onCopy` | `@copy` |
 
-There is no `@save`, `@fonts-loaded`, `@copy`, `@cut`, or `@paste` in Vue. For saving, call `save()` on the template ref; for clipboard hooks, use the `useClipboard` composable from `/composables`.
+`onCopy` fires whenever document content is copied: Cmd/Ctrl+C, the context menu's Copy item, and a copied image. React declares the same prop but never fires it, so the Vue adapter is the working one today.
+
+There is no `@save`, `@fonts-loaded`, `@cut`, or `@paste` in Vue. For saving, call `save()` on the template ref; for cut and paste hooks, use the `useClipboard` composable from `/composables`.
 
 ```vue
 <DocxEditor
