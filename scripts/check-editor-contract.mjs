@@ -29,7 +29,6 @@ const REACT_PROPS_NOT_YET_IN_VUE = new Set([
   'printOptions',
   'onCopy',
   'onCut',
-  'onPaste',
   'comments',
   'onRenderedDomContextReady',
   'pluginOverlays',

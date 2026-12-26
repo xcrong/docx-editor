@@ -72,6 +72,15 @@ export interface UseContextMenusOptions {
    * silent no-op (never a blank tab, #88).
    */
   navigateToBookmark?: (bookmarkName: string) => boolean;
+  /**
+   * Fires after clipboard content is pasted. The context menu reads the
+   * clipboard through `navigator.clipboard`, so its image and plain-text
+   * branches insert through a transaction and fire no DOM `paste` event. Rich
+   * HTML is re-dispatched as a synthetic bubbling `paste` event instead, which
+   * the editor's container listener already reports — this callback stays
+   * silent there so a paste fires `onPaste` exactly once. (#198)
+   */
+  onPaste?: () => void;
 }
 
 export interface UseContextMenusReturn {
@@ -284,14 +293,24 @@ export function useContextMenus(opts: UseContextMenusOptions): UseContextMenusRe
         }
         break;
       case 'paste':
-        pasteFromClipboard(view);
+        void pasteFromClipboard(view)
+          .then((outcome) => {
+            // `'dom-paste'` re-enters as a bubbling DOM `paste` event on the
+            // view, which `useHostClipboardCallbacks` turns into `onPaste`.
+            if (outcome === 'direct') opts.onPaste?.();
+          })
+          .catch(() => {
+            // Clipboard read denied — nothing was pasted.
+          });
         break;
       case 'pasteAsPlainText':
         // Strip all formatting — insert the clipboard's text/plain only.
         navigator.clipboard
           .readText()
           .then((text) => {
-            if (text) view.dispatch(view.state.tr.insertText(text).scrollIntoView());
+            if (!text) return;
+            view.dispatch(view.state.tr.insertText(text).scrollIntoView());
+            opts.onPaste?.();
           })
           .catch(() => {
             // Clipboard read denied — nothing to paste.

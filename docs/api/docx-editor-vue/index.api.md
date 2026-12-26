@@ -77,6 +77,7 @@ export interface DocxEditorProps {
     onError?: (error: Error) => void;
     onModeChange?: (mode: EditorMode) => void;
     onOpen?: (file: File) => void | Promise<void>;
+    onPaste?: () => void;
     onPrint?: () => void;
     onSelectionChange?: (state: SelectionState | null) => void;
     readOnly?: boolean;

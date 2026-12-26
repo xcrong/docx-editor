@@ -104,6 +104,8 @@ export interface DocxEditorProps {
    * also invokes this callback.
    */
   onPrint?: () => void;
+  /** Callback when content is pasted */
+  onPaste?: () => void;
   /**
    * Callback when a DOCX file is selected through `File > Open` or Cmd/Ctrl+O.
    * Pass it to route the picked file through your own import pipeline. Omit it

@@ -468,6 +468,7 @@ import { useKeyboardShortcuts } from '../composables/useKeyboardShortcuts';
 import { provideDocxPortalClass } from '../composables/usePortalClass';
 import { useCommentManagement } from '../composables/useCommentManagement';
 import { useHostCallbacks } from '../composables/useHostCallbacks';
+import { useHostClipboardCallbacks } from '../composables/useHostClipboardCallbacks';
 import { useCommentLifecycle } from '../composables/useCommentLifecycle';
 import { useImageActions } from '../composables/useImageActions';
 import { useContextMenus } from '../composables/useContextMenus';
@@ -516,6 +517,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   fontFamilies: undefined,
   watermarkPresets: undefined,
   onPrint: undefined,
+  onPaste: undefined,
   onOpen: undefined,
   disableFindReplaceShortcuts: false,
   renderLogo: undefined,
@@ -655,6 +657,8 @@ setSaveCommentsProvider(() => comments.value);
 // Host-facing comment callbacks + onEditorViewReady wiring (the `onComment*` /
 // `onEditorViewReady` props), threaded into the comment composables below.
 const { commentCallbacks } = useHostCallbacks(props, editorView);
+// The `onPaste` prop fires from the content containers' `paste` events (#198).
+useHostClipboardCallbacks({ props, containers: [hiddenPmRef, pagesRef] });
 // ─── Document-state derived computed refs ─────────────────────────────────
 // Active section's properties drive the horizontal ruler (margins + indents).
 // React reads `package.document.finalSectionProperties` for the same purpose;
@@ -1107,6 +1111,10 @@ const {
   openHyperlinkDialog: () => void (showHyperlink.value = true),
   startAddComment: handleStartAddComment,
   navigateToBookmark,
+  // The image / plain-text paste branches read via `navigator.clipboard` and
+  // insert through a transaction, so no DOM `paste` event reaches the listener
+  // `useHostClipboardCallbacks` installs (#198).
+  onPaste: () => props.onPaste?.(),
 });
 
 const { handleMenuAction, handleMenuTableInsert } = useMenuActions({
