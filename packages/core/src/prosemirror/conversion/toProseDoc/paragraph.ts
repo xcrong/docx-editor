@@ -30,6 +30,7 @@ import { getMarkSetKey, RUN_BOUNDARY_MARK_EXCLUSIONS } from '../markKeys';
 import { resolveTextFormatting } from './marks';
 import { convertRun, convertHyperlink, convertField, convertMathEquation } from './runs';
 import { sdtPropsToAttrs } from '../sdtAttrs';
+import { collectMoveRangeMarkers } from '../moveRangeAnchors';
 
 /**
  * Convert a Paragraph to a ProseMirror paragraph node
@@ -167,6 +168,14 @@ export function convertParagraph(
       if (!inlineEndIds) inlineEndIds = [];
       inlineEndIds.push(content.id);
     }
+  }
+
+  // Move-revision range anchors (`w:moveFromRangeStart/End`,
+  // `w:moveToRangeStart/End`) have no PM node form: record their text offsets
+  // so fromProseDoc can re-emit them in place.
+  const moveRangeMarkers = collectMoveRangeMarkers(paragraph.content);
+  if (moveRangeMarkers.length > 0) {
+    attrs.moveRangeMarkers = moveRangeMarkers;
   }
 
   if (bookmarksArr) {
@@ -445,6 +454,21 @@ function paragraphFormattingToAttrs(
       revisionId: paragraph.pPrDel.id,
       author: paragraph.pPrDel.author,
       date: paragraph.pPrDel.date ?? null,
+    };
+  }
+  // Paragraph-mark move revisions (`w:pPr/w:rPr/w:moveFrom`, `w:moveTo`).
+  if (paragraph.pPrMoveFrom) {
+    attrs.pPrMoveFrom = {
+      revisionId: paragraph.pPrMoveFrom.id,
+      author: paragraph.pPrMoveFrom.author,
+      date: paragraph.pPrMoveFrom.date ?? null,
+    };
+  }
+  if (paragraph.pPrMoveTo) {
+    attrs.pPrMoveTo = {
+      revisionId: paragraph.pPrMoveTo.id,
+      author: paragraph.pPrMoveTo.author,
+      date: paragraph.pPrMoveTo.date ?? null,
     };
   }
 

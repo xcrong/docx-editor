@@ -58,8 +58,9 @@ function serializeTrackedChangeAttrs(info: TrackedChangeInfo): string {
 
 /**
  * Build the pPr/rPr element string for a paragraph, merging:
- *   1. Paragraph-mark tracked-change markers (pPrIns / pPrDel) — emitted
- *      FIRST inside w:rPr per EG_ParaRPrTrackChanges ordering (wml.xsd:1837).
+ *   1. Paragraph-mark tracked-change markers (pPrIns / pPrDel / pPrMoveFrom /
+ *      pPrMoveTo) — emitted FIRST inside w:rPr in that order per
+ *      EG_ParaRPrTrackChanges ordering (wml.xsd:1837).
  *   2. Default run-properties from `formatting.runProperties`.
  *
  * Returns an empty string if neither side contributes anything. The result
@@ -69,6 +70,8 @@ function buildParagraphMarkRPr(
   formatting: ParagraphFormatting | undefined,
   pPrIns: TrackedChangeInfo | undefined,
   pPrDel: TrackedChangeInfo | undefined,
+  pPrMoveFrom: TrackedChangeInfo | undefined,
+  pPrMoveTo: TrackedChangeInfo | undefined,
   paraRPrChange?: ParagraphMarkPropertyChange[]
 ): string {
   const inner: string[] = [];
@@ -77,6 +80,12 @@ function buildParagraphMarkRPr(
   }
   if (pPrDel) {
     inner.push(`<w:del ${serializeTrackedChangeAttrs(pPrDel)}/>`);
+  }
+  if (pPrMoveFrom) {
+    inner.push(`<w:moveFrom ${serializeTrackedChangeAttrs(pPrMoveFrom)}/>`);
+  }
+  if (pPrMoveTo) {
+    inner.push(`<w:moveTo ${serializeTrackedChangeAttrs(pPrMoveTo)}/>`);
   }
   if (formatting?.runProperties) {
     const rPrXml = serializeTextFormatting(formatting.runProperties);
@@ -120,7 +129,12 @@ export function serializeParagraphFormatting(
   pPrIns?: TrackedChangeInfo,
   pPrDel?: TrackedChangeInfo,
   paraRPrChange?: ParagraphMarkPropertyChange[],
-  options?: { baseOnly?: boolean; sectionProperties?: SectionProperties }
+  options?: {
+    baseOnly?: boolean;
+    sectionProperties?: SectionProperties;
+    pPrMoveFrom?: TrackedChangeInfo;
+    pPrMoveTo?: TrackedChangeInfo;
+  }
 ): string {
   const parts: string[] = [];
 
@@ -248,12 +262,15 @@ export function serializeParagraphFormatting(
 
   if (!options?.baseOnly) {
     // Paragraph-mark rPr is built once at the end so tracked-change markers
-    // (pPrIns/pPrDel) come first inside <w:rPr> per EG_ParaRPrTrackChanges
-    // ordering, followed by any default run-properties from formatting.
+    // (pPrIns/pPrDel/pPrMoveFrom/pPrMoveTo) come first inside <w:rPr> per
+    // EG_ParaRPrTrackChanges ordering, followed by any default run-properties
+    // from formatting.
     const rPrXml = buildParagraphMarkRPr(
       formatting,
       pPrIns ?? undefined,
       pPrDel ?? undefined,
+      options?.pPrMoveFrom,
+      options?.pPrMoveTo,
       paraRPrChange
     );
     if (rPrXml) {
@@ -372,7 +389,11 @@ export function serializeParagraph(paragraph: Paragraph): string {
     paragraph.pPrIns,
     paragraph.pPrDel,
     paragraph.paraRPrChange,
-    paragraph.sectionProperties ? { sectionProperties: paragraph.sectionProperties } : undefined
+    {
+      ...(paragraph.sectionProperties ? { sectionProperties: paragraph.sectionProperties } : {}),
+      ...(paragraph.pPrMoveFrom ? { pPrMoveFrom: paragraph.pPrMoveFrom } : {}),
+      ...(paragraph.pPrMoveTo ? { pPrMoveTo: paragraph.pPrMoveTo } : {}),
+    }
   );
   if (pPrXml) {
     parts.push(pPrXml);

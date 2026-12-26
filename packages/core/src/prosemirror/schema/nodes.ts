@@ -235,6 +235,49 @@ export interface ParagraphAttrs {
    * placement (paragraph-level vs body-level) is structural.
    */
   paraRPrChange?: ParagraphMarkPropertyChange[] | null;
+
+  /**
+   * Paragraph-mark move-from tracking (`<w:pPr><w:rPr><w:moveFrom/>`).
+   * Same shape and provenance as `pPrDel` — Word treats a moved-away
+   * pilcrow like a deleted one: accept joins this paragraph with the
+   * following one, reject clears the marker and keeps the split.
+   */
+  pPrMoveFrom?: RevisionInfo | null;
+
+  /**
+   * Paragraph-mark move-to tracking (`<w:pPr><w:rPr><w:moveTo/>`). Same
+   * shape as `pPrIns` — accept clears the marker, reject joins.
+   */
+  pPrMoveTo?: RevisionInfo | null;
+
+  /**
+   * Inline move-revision range anchors (`w:moveFromRangeStart/End`,
+   * `w:moveToRangeStart/End`). These are bookmark-like markers that bracket
+   * a moved span; they have no ProseMirror node form, so they ride as a
+   * positional side-channel on the paragraph (like `bookmarks`). `at` is
+   * the paragraph text offset the marker precedes — the shared
+   * `moveRangeAnchors` helper computes and re-applies it, so the markers
+   * survive a Document → PM → Document round trip in source order with
+   * their `w:id`/`w:name` intact.
+   */
+  moveRangeMarkers?: MoveRangeMarker[] | null;
+}
+
+/**
+ * One inline move-revision range anchor, as carried on
+ * `ParagraphAttrs.moveRangeMarkers`. `kind` matches the OOXML element name
+ * minus the `w:` prefix. `name` is only present on the `*RangeStart`
+ * variants (`w:name`, e.g. `move1`); `at` is the paragraph text offset the
+ * marker precedes.
+ */
+export interface MoveRangeMarker {
+  kind: 'moveFromRangeStart' | 'moveFromRangeEnd' | 'moveToRangeStart' | 'moveToRangeEnd';
+  /** `w:id` — bookmark-style id (NOT the revision id on `w:moveFrom`/`w:moveTo`). */
+  id: number;
+  /** `w:name` — only on `*RangeStart`. */
+  name?: string;
+  /** Text offset within the paragraph that the marker precedes. */
+  at: number;
 }
 
 /**

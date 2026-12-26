@@ -26,6 +26,8 @@ import type { ParagraphAttrs } from '../../schema/nodes';
 import { getMarkSetKey, RUN_BOUNDARY_MARK_EXCLUSIONS } from '../markKeys';
 import { getLinkKey, getMarksKey, marksToTextFormatting } from './marks';
 import { sdtAttrsToProps } from '../sdtAttrs';
+import { applyMoveRangeMarkers } from '../moveRangeAnchors';
+import { paragraphContentTextLength } from '../paragraphContentText';
 import {
   createHyperlink,
   addNodeToHyperlink,
@@ -47,6 +49,11 @@ export function convertPMParagraph(node: PMNode): Paragraph {
   const attrs = node.attrs as ParagraphAttrs;
   let content = restoreOriginalRunBoundaries(extractParagraphContent(node), node);
   content = insertCommentRanges(content, node);
+  // Move-revision range anchors (`w:moveFromRangeStart/End`,
+  // `w:moveToRangeStart/End`) carry no PM node — re-place them at the text
+  // offsets `toProseDoc` recorded. After the comment-range pass so the range
+  // walker never has to consume a zero-length marker item.
+  content = applyMoveRangeMarkers(content, attrs.moveRangeMarkers);
 
   // Emit BookmarkStart/End from bookmarks attr (for TOC anchors, cross-references)
   const bookmarks = attrs.bookmarks as Array<{ id: number; name: string }> | undefined;
@@ -101,6 +108,21 @@ export function convertPMParagraph(node: PMNode): Paragraph {
       id: attrs.pPrDel.revisionId,
       author: attrs.pPrDel.author,
       ...(attrs.pPrDel.date ? { date: attrs.pPrDel.date } : {}),
+    };
+  }
+  // Paragraph-mark move revisions (`w:pPr/w:rPr/w:moveFrom`, `w:moveTo`).
+  if (attrs.pPrMoveFrom) {
+    paragraph.pPrMoveFrom = {
+      id: attrs.pPrMoveFrom.revisionId,
+      author: attrs.pPrMoveFrom.author,
+      ...(attrs.pPrMoveFrom.date ? { date: attrs.pPrMoveFrom.date } : {}),
+    };
+  }
+  if (attrs.pPrMoveTo) {
+    paragraph.pPrMoveTo = {
+      id: attrs.pPrMoveTo.revisionId,
+      author: attrs.pPrMoveTo.author,
+      ...(attrs.pPrMoveTo.date ? { date: attrs.pPrMoveTo.date } : {}),
     };
   }
   // Round-trip paragraph-property-change history.
@@ -436,52 +458,6 @@ function appendNextContentItem(
   if (cursor.index >= content.length) return;
   result.push(content[cursor.index]);
   cursor.index++;
-}
-
-function paragraphContentTextLength(content: ParagraphContent): number {
-  switch (content.type) {
-    case 'run':
-      return runContentTextLength(content);
-    case 'hyperlink':
-      return paragraphContentItemsTextLength(content.children);
-    case 'simpleField':
-      return paragraphContentItemsTextLength(content.content);
-    case 'complexField':
-      return paragraphContentItemsTextLength(content.fieldResult);
-    case 'inlineSdt':
-      return paragraphContentItemsTextLength(content.content);
-    case 'insertion':
-    case 'deletion':
-    case 'moveFrom':
-    case 'moveTo':
-      return paragraphContentItemsTextLength(content.content);
-    case 'mathEquation':
-      return content.plainText?.length ?? 0;
-    default:
-      return 0;
-  }
-}
-
-function paragraphContentItemsTextLength(content: readonly ParagraphContent[]): number {
-  return content.reduce((sum, item) => sum + paragraphContentTextLength(item), 0);
-}
-
-function runContentTextLength(run: Run): number {
-  return run.content.reduce((sum, item) => {
-    switch (item.type) {
-      case 'text':
-      case 'instrText':
-        return sum + item.text.length;
-      case 'symbol':
-        return sum + item.char.length;
-      case 'tab':
-      case 'softHyphen':
-      case 'noBreakHyphen':
-        return sum + 1;
-      default:
-        return sum;
-    }
-  }, 0);
 }
 
 /**

@@ -103,6 +103,21 @@ export interface Paragraph {
    * `w:pPrChange`) and from run `w:rPrChange` — different schema positions.
    */
   paraRPrChange?: ParagraphMarkPropertyChange[];
+  /**
+   * Paragraph-mark move-from tracking (`<w:pPr><w:rPr><w:moveFrom/>`,
+   * `EG_ParaRPrTrackChanges`, wml.xsd:1837). Set when the pilcrow terminating
+   * this paragraph was moved away from here as the source of a move. Word
+   * treats it like `pPrDel`: accept joins this paragraph with the following
+   * one, reject clears the marker and keeps the split.
+   */
+  pPrMoveFrom?: TrackedChangeInfo;
+  /**
+   * Paragraph-mark move-to tracking (`<w:pPr><w:rPr><w:moveTo/>`). Set when
+   * the pilcrow terminating this paragraph arrived here as the destination of
+   * a move. Word treats it like `pPrIns`: accept clears the marker, reject
+   * joins this paragraph with the following one.
+   */
+  pPrMoveTo?: TrackedChangeInfo;
   /** Paragraph content */
   content: ParagraphContent[];
   /**
