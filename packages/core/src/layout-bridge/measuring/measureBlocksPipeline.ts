@@ -27,6 +27,7 @@ import {
 } from '../../layout-engine';
 import {
   imageWrapTextFromCssFloat,
+  isPageAnchoredTopAndBottomImage,
   isTextWrappingFloatingImageRun,
 } from '../../layout-painter/floatingImageFlow';
 import {
@@ -89,10 +90,10 @@ export type FloatPageGeometry = PageGeometry;
  * zones plus cumulative Y into each `measureBlock` call.
  *
  * Pass `pageGeometry` whenever the document may contain page/margin-anchored
- * `topAndBottom` text boxes (e.g. a title banner pinned to the page top):
- * without it their reserved band falls back to flow-relative Y and the band
- * won't line up with where the painter places the box. Build it with the
- * shared `pageGeometryFromPage` helper.
+ * `topAndBottom` text boxes or images (e.g. a title banner pinned to the page
+ * top): without it their reserved band falls back to flow-relative Y and the
+ * band won't line up with where the painter places the object. Build it with
+ * the shared `pageGeometryFromPage` helper.
  *
  * @public
  */
@@ -205,7 +206,13 @@ function extractFloatingZones(
     const block = blocks[blockIndex];
     switch (block.kind) {
       case 'paragraph':
-        extractImageZonesFromParagraph(block as ParagraphBlock, blockIndex, contentWidth, zones);
+        extractImageZonesFromParagraph(
+          block as ParagraphBlock,
+          blockIndex,
+          contentWidth,
+          zones,
+          pageGeometry
+        );
         break;
       case 'table':
         extractFloatingTableZone(
@@ -323,17 +330,51 @@ function extractImageZonesFromParagraph(
   paragraphBlock: ParagraphBlock,
   blockIndex: number,
   contentWidth: number,
-  out: FloatingZoneWithAnchor[]
+  out: FloatingZoneWithAnchor[],
+  pageGeometry?: FloatPageGeometry
 ): void {
   for (const run of paragraphBlock.runs) {
     if (run.kind !== 'image') continue;
     const imgRun = run as ImageRun;
-    if (!isTextWrappingFloatingImageRun(imgRun)) continue;
 
     const distTop = imgRun.distTop ?? 0;
     const distBottom = imgRun.distBottom ?? 0;
     const distLeft = imgRun.distLeft ?? 12;
     const distRight = imgRun.distRight ?? 12;
+
+    // topAndBottom image pinned to the page/margin (e.g. a banner at the top of
+    // the page): reserve a full-width vertical band so body text flows above
+    // and below it, mirroring the text-box path. The band's top comes from the
+    // SAME vertical resolver the painter uses to place the image, so the
+    // reserved band lines up with the painted image.
+    if (isPageAnchoredTopAndBottomImage(imgRun)) {
+      // fragmentY=0: a page/margin-anchored band is pinned to the page, not to
+      // its anchor paragraph — same rationale as the text-box band.
+      const rawTopY = resolveAnchoredObjectVerticalTop(
+        { width: imgRun.width, height: imgRun.height, position: imgRun.position },
+        0,
+        pageGeometry
+      );
+      // Signed top may be negative when the image reaches up into the top
+      // margin. The band reserves only the part intruding into content (topY
+      // clamped at 0), but its bottom is measured from the true top so the
+      // reserved height matches how far the image extends below the content
+      // edge.
+      const bottomY = rawTopY + imgRun.height + distBottom;
+      if (bottomY <= 0) continue;
+      out.push({
+        leftMargin: 0,
+        rightMargin: 0,
+        topY: Math.max(0, rawTopY - distTop),
+        bottomY,
+        anchorBlockIndex: blockIndex,
+        isMarginRelative: true,
+        fullWidthBlock: true,
+      });
+      continue;
+    }
+
+    if (!isTextWrappingFloatingImageRun(imgRun)) continue;
 
     let topY = 0;
     const v = imgRun.position?.vertical;
@@ -450,14 +491,11 @@ function extractFloatingTextBoxZone(
   const distLeft = tbBlock.distLeft ?? 12;
   const distRight = tbBlock.distRight ?? 12;
 
-  // NOTE: the page-pinned topAndBottom band below is currently text-box only.
-  // A topAndBottom anchored *image* is still laid out as a block image on its
-  // own line at its anchor (see extractImageZonesFromParagraph / renderPage),
-  // so a page-anchored image band is not yet honored — follow-up.
-  //
   // topAndBottom: reserve a full-width vertical band so body text flows above
   // and below the box. Page/margin-relative boxes (e.g. a banner pinned to the
-  // page top) need their offset translated into content-area coordinates.
+  // page top) need their offset translated into content-area coordinates. The
+  // same treatment is applied to page/margin-anchored topAndBottom *images* in
+  // `extractImageZonesFromParagraph`.
   if (tbBlock.wrapType === 'topAndBottom') {
     // Resolve the band's vertical top via the SAME resolver the painter uses,
     // so the reserved band lines up with where the box is painted regardless of

@@ -28,6 +28,7 @@ import {
 } from './floatingZones';
 
 import { wrapsAroundText } from '../../docx/wrapTypes';
+import { isPageAnchoredTopAndBottomImage } from '../../layout-painter/floatingImageFlow';
 
 import {
   measureTextWidth,
@@ -775,7 +776,14 @@ export function measureParagraph(
 
     if (isImageRun(run)) {
       const wrapType = run.wrapType;
-      const isFloating = run.displayMode === 'float' || wrapsAroundText(wrapType);
+      // A `topAndBottom` image pinned to the page/margin is a positioned float:
+      // the measure pipeline reserves a full-width band at its resolved anchor
+      // and the painter places the image there, so it must not also consume a
+      // line at its anchor paragraph.
+      const isFloating =
+        run.displayMode === 'float' ||
+        wrapsAroundText(wrapType) ||
+        isPageAnchoredTopAndBottomImage(run);
 
       // Skip truly floating images - they don't contribute to line height
       // (they are positioned absolutely and text wraps around them)
