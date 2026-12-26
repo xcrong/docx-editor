@@ -20,6 +20,7 @@ import type { FontDefinition } from '@xcrong/docx-editor-core/utils';
 import type { StyleValue, VNodeChild } from 'vue';
 import type { EditorRefLike } from '@xcrong/docx-editor-agents/bridge';
 import type { PMContentControl } from '@xcrong/docx-editor-core/prosemirror';
+import type { RenderedDomContext } from '@xcrong/docx-editor-core/plugin-api';
 import type { ContentControlFilter, ContentControlValue } from '@xcrong/docx-editor-core/agent';
 import type { Translations } from '@xcrong/docx-editor-i18n';
 
@@ -68,6 +69,8 @@ export interface DocxEditorProps {
   colorMode?: 'light' | 'dark' | 'system';
   /** External ProseMirror plugins supplied by the host app. */
   externalPlugins?: Plugin[];
+  /** Rendered DOM context from PluginHost (for sidebar position resolution). */
+  pluginRenderedDomContext?: RenderedDomContext | null;
   /** Whether to show the zoom controls in the toolbar. */
   showZoomControl?: boolean;
   /** Initial zoom level. */

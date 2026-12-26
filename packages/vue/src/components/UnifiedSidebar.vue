@@ -80,6 +80,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import type { Comment } from '@xcrong/docx-editor-core/types/content';
+import type { RenderedDomContext } from '@xcrong/docx-editor-core/plugin-api';
 import type { TrackedChangeEntry } from './sidebar/sidebarUtils';
 import CommentCard from './sidebar/CommentCard.vue';
 import ResolvedCommentMarker from './sidebar/ResolvedCommentMarker.vue';
@@ -87,6 +88,7 @@ import TrackedChangeCard from './sidebar/TrackedChangeCard.vue';
 import AddCommentCard from './sidebar/AddCommentCard.vue';
 import { useCommentSidebarItems } from '../composables/useCommentSidebarItems';
 import { resolveItemPositions } from './sidebar/resolveItemPositions';
+import { domContextAnchorY } from './sidebar/domContextAnchor';
 
 import {
   SIDEBAR_DOCUMENT_SHIFT,
@@ -109,6 +111,13 @@ const props = defineProps<{
    * missing here (unrendered virtualized pages anchor via this map).
    */
   engineAnchorPositions?: Map<string, number>;
+  /**
+   * Host-supplied rendered DOM context (React's `pluginRenderedDomContext`).
+   * Last-resort anchor source: fills keys neither the painted-DOM sweep
+   * below nor `engineAnchorPositions` can place — the same DOM stage
+   * core's `resolveItemPositions` runs for React's sidebar.
+   */
+  renderedDomContext?: RenderedDomContext | null;
   /** Controlled expand: when set, overrides local click toggling.
    *  Used by DocxEditor to auto-expand cards when the cursor
    *  lands on a commented / tracked span (mirrors React
@@ -310,6 +319,17 @@ function computePositions() {
       if (y != null) anchorPositions.set(item.anchorKey, y);
     }
   }
+  // Host-supplied DOM context last: items whose anchor neither the painted
+  // sweep nor the engine map could place. Mirrors React's sidebar, where
+  // `renderedDomContext` is the DOM fallback stage of resolveItemPositions.
+  const domContext = props.renderedDomContext ?? null;
+  if (domContext) {
+    for (const item of list) {
+      if (!item.anchorKey || anchorPositions.has(item.anchorKey)) continue;
+      const y = domContextAnchorY(domContext, item.anchorPos, container.scrollTop);
+      if (y != null) anchorPositions.set(item.anchorKey, y);
+    }
+  }
 
   // Card-height lookup: also batched into one querySelectorAll.
   const cardHeights = new Map<string, number>();
@@ -455,6 +475,7 @@ watch(
     props.isAddingComment,
     props.addCommentYPosition,
     props.engineAnchorPositions,
+    props.renderedDomContext,
   ],
   () => recompute(),
   { immediate: true }
