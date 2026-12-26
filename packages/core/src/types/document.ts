@@ -110,6 +110,8 @@ export type {
   MoveFromRangeEnd,
   MoveToRangeStart,
   MoveToRangeEnd,
+  CustomXmlRangeStart,
+  CustomXmlRangeEnd,
   RunPropertyChange,
   ParagraphMarkPropertyChange,
   SectionPropertyChange,

@@ -27,6 +27,8 @@ import type {
   MoveFromRangeEnd,
   MoveToRangeStart,
   MoveToRangeEnd,
+  CustomXmlRangeStart,
+  CustomXmlRangeEnd,
   ParagraphPropertyChange,
   ParagraphMarkPropertyChange,
   TrackedChangeInfo,
@@ -59,6 +61,8 @@ export type ParagraphContent =
   | MoveFromRangeEnd
   | MoveToRangeStart
   | MoveToRangeEnd
+  | CustomXmlRangeStart
+  | CustomXmlRangeEnd
   | MathEquation;
 
 /**

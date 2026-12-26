@@ -293,6 +293,9 @@ const paragraphNodeSpec: NodeSpec = {
     // Inline move-range anchors (w:moveFromRangeStart/End, w:moveToRangeStart/End).
     // No PM node form — positional side-channel like `bookmarks`.
     moveRangeMarkers: { default: null },
+    // Inline custom XML range anchors (w:customXml*RangeStart/End). Opaque
+    // Tier-3 carry — no PM node form, same side-channel shape as moveRangeMarkers.
+    customXmlRangeMarkers: { default: null },
   },
   parseDOM: [
     {

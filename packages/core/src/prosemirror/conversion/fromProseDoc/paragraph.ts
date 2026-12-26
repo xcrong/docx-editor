@@ -27,6 +27,7 @@ import { getMarkSetKey, RUN_BOUNDARY_MARK_EXCLUSIONS } from '../markKeys';
 import { getLinkKey, getMarksKey, marksToTextFormatting } from './marks';
 import { sdtAttrsToProps } from '../sdtAttrs';
 import { applyMoveRangeMarkers } from '../moveRangeAnchors';
+import { applyCustomXmlRangeMarkers } from '../customXmlRangeAnchors';
 import { paragraphContentTextLength } from '../paragraphContentText';
 import {
   createHyperlink,
@@ -54,6 +55,10 @@ export function convertPMParagraph(node: PMNode): Paragraph {
   // offsets `toProseDoc` recorded. After the comment-range pass so the range
   // walker never has to consume a zero-length marker item.
   content = applyMoveRangeMarkers(content, attrs.moveRangeMarkers);
+  // Custom XML range anchors (`w:customXml*RangeStart/End`) — opaque Tier-3
+  // preservation, same channel shape. Cross-family ties at one offset land in
+  // this pass's order (custom XML before move), which is deterministic.
+  content = applyCustomXmlRangeMarkers(content, attrs.customXmlRangeMarkers);
 
   // Emit BookmarkStart/End from bookmarks attr (for TOC anchors, cross-references)
   const bookmarks = attrs.bookmarks as Array<{ id: number; name: string }> | undefined;

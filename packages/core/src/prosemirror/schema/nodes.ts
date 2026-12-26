@@ -22,7 +22,7 @@ import type {
   ParagraphMarkPropertyChange,
   RunPropertyChange,
 } from '../../types/document';
-import type { RevisionInfo } from '../../types/content/trackedChange';
+import type { RevisionInfo, CustomXmlRangeKind } from '../../types/content/trackedChange';
 import type { FloatingTableProperties, TableLook } from '../../types';
 import type { BlockMarker } from '../../types/content/link';
 import type { WrapType } from '../../docx/wrapTypes';
@@ -261,6 +261,35 @@ export interface ParagraphAttrs {
    * their `w:id`/`w:name` intact.
    */
   moveRangeMarkers?: MoveRangeMarker[] | null;
+
+  /**
+   * Inline custom XML range anchors (`w:customXmlInsRangeStart/End` and its
+   * `Del`/`MoveFrom`/`MoveTo` variants). Same positional side-channel shape as
+   * `moveRangeMarkers` — zero-width markers with no ProseMirror node form.
+   * Tier-3 fidelity: they are carried opaquely so a save never strips a third
+   * party's tracking; the markers are never authored and never accepted or
+   * rejected.
+   */
+  customXmlRangeMarkers?: CustomXmlRangeMarker[] | null;
+}
+
+/**
+ * One inline custom XML range anchor, as carried on
+ * `ParagraphAttrs.customXmlRangeMarkers`. `kind` matches the OOXML element name
+ * minus the `w:` prefix. `author`/`date` are only present on the `*RangeStart`
+ * variants (`CT_TrackChange`, wml.xsd:994-1001 — these elements have no
+ * `w:name`/`w:match`); `at` is the paragraph text offset the marker precedes.
+ */
+export interface CustomXmlRangeMarker {
+  kind: `customXml${CustomXmlRangeKind}RangeStart` | `customXml${CustomXmlRangeKind}RangeEnd`;
+  /** `w:id` — shared with the paired marker. */
+  id: number;
+  /** `w:author` — only on `*RangeStart`. */
+  author?: string;
+  /** `w:date` — only on `*RangeStart`, and only when the file carried one. */
+  date?: string;
+  /** Text offset within the paragraph that the marker precedes. */
+  at: number;
 }
 
 /**

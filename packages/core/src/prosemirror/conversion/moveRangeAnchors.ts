@@ -3,20 +3,15 @@
  * `w:moveFromRangeStart/End` and `w:moveToRangeStart/End` through ProseMirror.
  *
  * The four markers bracket a moved span (ECMA-376 §17.13.5.22–25) and have no
- * ProseMirror node form: they are bookmark-like, zero-width anchors. Like
- * `bookmarks`, they ride on paragraph attrs, but unlike `bookmarks` — which
- * are always re-emitted at the paragraph boundary — these carry an `at` offset
- * so the two directions of the conversion re-place them at the same spot in
- * source order, with `w:id` / `w:name` intact.
- *
- * `at` is a *text* offset (characters, not PM children) measured with
- * {@link paragraphContentTextLength} on both sides, so run coalescing in
- * `fromProseDoc` cannot shift an anchor.
+ * ProseMirror node form: they are bookmark-like, zero-width anchors. The
+ * placement (text offsets, tie order, clamping) lives in the shared
+ * `rangeAnchorChannel.ts`; this module only maps the move family to and from
+ * its model entries.
  */
 
 import type { ParagraphContent } from '../../types/document';
 import type { MoveRangeMarker } from '../schema/nodes';
-import { paragraphContentTextLength } from './paragraphContentText';
+import { applyRangeAnchors, collectRangeAnchors } from './rangeAnchorChannel';
 
 type MarkerContent = Extract<
   ParagraphContent,
@@ -25,7 +20,7 @@ type MarkerContent = Extract<
   }
 >;
 
-function isMoveRangeMarkerContent(item: ParagraphContent): item is MarkerContent {
+function isMoveRangeMarkerContent(item: ParagraphContent): boolean {
   return (
     item.type === 'moveFromRangeStart' ||
     item.type === 'moveFromRangeEnd' ||
@@ -40,22 +35,16 @@ function isMoveRangeMarkerContent(item: ParagraphContent): item is MarkerContent
  * several markers at the same boundary keep their relative order.
  */
 export function collectMoveRangeMarkers(content: readonly ParagraphContent[]): MoveRangeMarker[] {
-  const markers: MoveRangeMarker[] = [];
-  let offset = 0;
-  for (const item of content) {
-    if (isMoveRangeMarkerContent(item)) {
-      const name = 'name' in item ? item.name : undefined;
-      markers.push({
-        kind: item.type,
-        id: item.id,
-        ...(name != null ? { name } : {}),
-        at: offset,
-      });
-      continue;
-    }
-    offset += paragraphContentTextLength(item);
-  }
-  return markers;
+  return collectRangeAnchors(content, isMoveRangeMarkerContent, (item, at) => {
+    const marker = item as MarkerContent;
+    const name = 'name' in marker ? marker.name : undefined;
+    return {
+      kind: marker.type,
+      id: marker.id,
+      ...(name != null ? { name } : {}),
+      at,
+    };
+  });
 }
 
 function markerToContent(marker: MoveRangeMarker): MarkerContent {
@@ -80,32 +69,5 @@ export function applyMoveRangeMarkers(
   content: ParagraphContent[],
   markers: readonly MoveRangeMarker[] | null | undefined
 ): ParagraphContent[] {
-  if (!markers || markers.length === 0) return content;
-
-  // Stable by (offset, source index): ties keep the order the markers were
-  // written in, which is the nesting order for a start/end pair on the same
-  // boundary.
-  const ordered = markers
-    .filter((marker): marker is MoveRangeMarker => !!marker && typeof marker.at === 'number')
-    .map((marker, index) => ({ marker, index }))
-    .sort((a, b) => a.marker.at - b.marker.at || a.index - b.index)
-    .map((entry) => entry.marker);
-  if (ordered.length === 0) return content;
-
-  const result: ParagraphContent[] = [];
-  let next = 0;
-  let offset = 0;
-  for (const item of content) {
-    while (next < ordered.length && ordered[next]!.at <= offset) {
-      result.push(markerToContent(ordered[next]!));
-      next++;
-    }
-    result.push(item);
-    offset += paragraphContentTextLength(item);
-  }
-  while (next < ordered.length) {
-    result.push(markerToContent(ordered[next]!));
-    next++;
-  }
-  return result;
+  return applyRangeAnchors(content, markers, markerToContent);
 }
