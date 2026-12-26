@@ -43,16 +43,16 @@
     "save": "Salvar",
     "saveShortcut": "Ctrl+S",
     "watermark": "Marca d'água",
-    "break": null,
-    "sectionBreakContinuous": null,
-    "sectionBreakNextPage": null,
-    "reviewAccept": null,
-    "reviewAcceptAll": null,
-    "reviewGroup": null,
-    "reviewNext": null,
-    "reviewPrevious": null,
-    "reviewReject": null,
-    "reviewRejectAll": null
+    "break": "Quebra",
+    "sectionBreakContinuous": "Quebra de seção (contínua)",
+    "sectionBreakNextPage": "Quebra de seção (próxima página)",
+    "reviewAccept": "Aceitar alteração",
+    "reviewAcceptAll": "Aceitar todas as alterações",
+    "reviewGroup": "Controle de alterações",
+    "reviewNext": "Próxima alteração",
+    "reviewPrevious": "Alteração anterior",
+    "reviewReject": "Rejeitar alteração",
+    "reviewRejectAll": "Rejeitar todas as alterações"
   },
   "formattingBar": {
     "groups": {
@@ -89,8 +89,8 @@
     "imageProperties": "Propriedades da imagem",
     "imagePropertiesShortcut": "Propriedades da imagem (texto alternativo, borda)...",
     "clearFormatting": "Limpar formatação",
-    "commentsAndChanges": null,
-    "moreItems": null
+    "commentsAndChanges": "Comentários e alterações",
+    "moreItems": "{count, plural, one {# item adicional} other {# itens adicionais}}"
   },
   "alignment": {
     "alignLeft": "Alinhar à esquerda",
@@ -116,7 +116,7 @@
     "double": "Duplo",
     "lineSpacingTitle": "Espaçamento entre linhas: {label}",
     "paragraphSpacing": "Espaçamento entre parágrafos",
-    "label": null
+    "label": "Espaçamento entre linhas"
   },
   "styles": {
     "selectAriaLabel": "Selecionar estilo de parágrafo",
@@ -132,8 +132,8 @@
     "sansSerif": "Sans Serif",
     "serif": "Serif",
     "monospace": "Monoespaçado",
-    "other": null,
-    "documentFonts": null
+    "other": "Outra",
+    "documentFonts": "Fontes do documento"
   },
   "fontSize": {
     "decrease": "Diminuir tamanho da fonte",
@@ -143,9 +143,9 @@
   },
   "zoom": {
     "ariaLabel": "Zoom: {label}",
-    "zoomIn": null,
-    "zoomLevel": null,
-    "zoomOut": null
+    "zoomIn": "Ampliar",
+    "zoomLevel": "Nível de zoom",
+    "zoomOut": "Reduzir"
   },
   "colorPicker": {
     "ariaLabel": "Seletor de cores {type}",
@@ -619,13 +619,13 @@
       "makeCasual": "Tornar informal",
       "custom": "Personalizado"
     },
-    "altText": null,
-    "clearFormatting": null,
-    "comment": null,
-    "editLink": null,
-    "insertLink": null,
-    "openLink": null,
-    "removeLink": null
+    "altText": "Texto alternativo",
+    "clearFormatting": "Limpar formatação",
+    "comment": "Comentário",
+    "editLink": "Editar link",
+    "insertLink": "Inserir link",
+    "openLink": "Abrir link",
+    "removeLink": "Remover link"
   },
   "documentOutline": {
     "ariaLabel": "Estrutura do documento",
@@ -633,7 +633,7 @@
     "closeTitle": "Fechar estrutura",
     "title": "Estrutura",
     "noHeadings": "Nenhum cabeçalho encontrado. Adicione cabeçalhos ao seu documento para vê-los aqui.",
-    "untitled": null
+    "untitled": "(sem título)"
   },
   "sidebar": {
     "ariaLabel": "Barra lateral de anotações"
@@ -705,7 +705,7 @@
       "gridTable4Accent5": "Grade de tabela 4 destaque 5",
       "gridTable4Accent6": "Grade de tabela 4 destaque 6"
     },
-    "selectTable": null
+    "selectTable": "Selecionar a tabela inteira"
   },
   "tableAdvanced": {
     "verticalAlignment": "Alinhamento vertical",
@@ -867,45 +867,45 @@
     "deleteImage": "Excluir imagem",
     "imageProperties": "Propriedades da imagem",
     "rotate": "Girar",
-    "replaceImage": null
+    "replaceImage": "Substituir imagem…"
   },
   "revisions": {
-    "cellDeleted": null,
-    "cellInserted": null,
-    "cellMerged": null,
-    "cellPropertiesChanged": null,
-    "paragraphMarkDeleted": null,
-    "paragraphMarkInserted": null,
-    "paragraphPropertiesChanged": null,
-    "rowDeleted": null,
-    "rowInserted": null,
-    "rowPropertiesChanged": null,
-    "tablePropertiesChanged": null,
-    "tableDeleted": null,
-    "tableInserted": null,
-    "paragraphMarkPropertiesChanged": null,
-    "runPropertiesChanged": null,
-    "sectionPropertiesChanged": null,
-    "tableGridChanged": null,
-    "tableExceptionsChanged": null,
-    "runBaselineApplied": null,
-    "runBoldAdded": null,
-    "runBoldRemoved": null,
-    "runColorChanged": null,
-    "runDefaultValue": null,
-    "runFontChanged": null,
-    "runFontSizeChanged": null,
-    "runHighlightChanged": null,
-    "runItalicAdded": null,
-    "runItalicRemoved": null,
-    "runStrikeAdded": null,
-    "runStrikeRemoved": null,
-    "runSubscriptApplied": null,
-    "runSuperscriptApplied": null,
-    "runUnderlineAdded": null,
-    "runUnderlineRemoved": null
+    "cellDeleted": "Célula excluída",
+    "cellInserted": "Célula inserida",
+    "cellMerged": "Células mescladas",
+    "cellPropertiesChanged": "Propriedades da célula alteradas",
+    "paragraphMarkDeleted": "Quebra de parágrafo excluída",
+    "paragraphMarkInserted": "Quebra de parágrafo inserida",
+    "paragraphPropertiesChanged": "Propriedades do parágrafo alteradas",
+    "rowDeleted": "Linha excluída",
+    "rowInserted": "Linha inserida",
+    "rowPropertiesChanged": "Propriedades da linha alteradas",
+    "tablePropertiesChanged": "Propriedades da tabela alteradas",
+    "tableDeleted": "Tabela excluída",
+    "tableInserted": "Tabela inserida",
+    "paragraphMarkPropertiesChanged": "Propriedades da marca de parágrafo alteradas",
+    "runPropertiesChanged": "Propriedades do trecho alteradas",
+    "sectionPropertiesChanged": "Propriedades da seção alteradas",
+    "tableGridChanged": "Grade da tabela alterada",
+    "tableExceptionsChanged": "Exceções da tabela para a linha alteradas",
+    "runBaselineApplied": "Linha de base aplicada",
+    "runBoldAdded": "Negrito adicionado",
+    "runBoldRemoved": "Negrito removido",
+    "runColorChanged": "Cor alterada de {from} para {to}",
+    "runDefaultValue": "Padrão",
+    "runFontChanged": "Fonte alterada de {from} para {to}",
+    "runFontSizeChanged": "Tamanho da fonte alterado de {from} para {to}",
+    "runHighlightChanged": "Realce alterado de {from} para {to}",
+    "runItalicAdded": "Itálico adicionado",
+    "runItalicRemoved": "Itálico removido",
+    "runStrikeAdded": "Tachado adicionado",
+    "runStrikeRemoved": "Tachado removido",
+    "runSubscriptApplied": "Subscrito aplicado",
+    "runSuperscriptApplied": "Sobrescrito aplicado",
+    "runUnderlineAdded": "Sublinhado adicionado",
+    "runUnderlineRemoved": "Sublinhado removido"
   },
   "contentControls": {
-    "noOptions": null
+    "noOptions": "Nenhuma opção"
   }
 }
