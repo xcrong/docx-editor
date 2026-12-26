@@ -72,6 +72,12 @@ export interface UseContextMenusOptions {
    * silent no-op (never a blank tab, #88).
    */
   navigateToBookmark?: (bookmarkName: string) => boolean;
+  /**
+   * Fires after an image is copied. The image branch writes the clipboard via
+   * `navigator.clipboard.write` (no DOM `copy` event), so the editor's copy
+   * listener misses it. (#195)
+   */
+  onCopy?: () => void;
 }
 
 export interface UseContextMenusReturn {
@@ -278,6 +284,7 @@ export function useContextMenus(opts: UseContextMenusOptions): UseContextMenusRe
       case 'copy':
         if (opts.selectedImage.value) {
           copyImageToClipboard(view, opts.selectedImage.value.pmPos);
+          opts.onCopy?.();
         } else {
           view.focus();
           document.execCommand('copy');

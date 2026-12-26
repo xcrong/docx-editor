@@ -470,6 +470,7 @@ import { useKeyboardShortcuts } from '../composables/useKeyboardShortcuts';
 import { provideDocxPortalClass } from '../composables/usePortalClass';
 import { useCommentManagement } from '../composables/useCommentManagement';
 import { useHostCallbacks } from '../composables/useHostCallbacks';
+import { useHostCopyCallback } from '../composables/useHostCopyCallback';
 import { useCommentLifecycle } from '../composables/useCommentLifecycle';
 import { useImageActions } from '../composables/useImageActions';
 import { useContextMenus } from '../composables/useContextMenus';
@@ -520,6 +521,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   watermarkPresets: undefined,
   onPrint: undefined,
   onSave: undefined,
+  onCopy: undefined,
   onOpen: undefined,
   disableFindReplaceShortcuts: false,
   renderLogo: undefined,
@@ -661,6 +663,8 @@ setSaveCommentsProvider(() => comments.value);
 // Host-facing comment callbacks + onEditorViewReady wiring (the `onComment*` /
 // `onEditorViewReady` props), threaded into the comment composables below.
 const { commentCallbacks } = useHostCallbacks(props, editorView);
+// The `onCopy` prop fires from the content containers' `copy` events (#195).
+useHostCopyCallback({ props, containers: [hiddenPmRef, pagesRef] });
 // ─── Document-state derived computed refs ─────────────────────────────────
 // Active section's properties drive the horizontal ruler (margins + indents).
 // React reads `package.document.finalSectionProperties` for the same purpose;
@@ -1117,6 +1121,9 @@ const {
   openHyperlinkDialog: () => void (showHyperlink.value = true),
   startAddComment: handleStartAddComment,
   navigateToBookmark,
+  // Image copy writes the clipboard via `navigator.clipboard.write`, so no DOM
+  // `copy` event reaches the listener `useHostCopyCallback` installs.
+  onCopy: () => props.onCopy?.(),
 });
 
 const { handleMenuAction, handleMenuTableInsert } = useMenuActions({
