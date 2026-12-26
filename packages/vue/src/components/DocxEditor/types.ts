@@ -83,6 +83,13 @@ export interface DocxEditorProps {
    * `VNodeChild`. Omit to keep the default `Loading...` text.
    */
   loadingIndicator?: VNodeChild | (() => VNodeChild);
+  /**
+   * Empty state rendered while no document is loaded (no `document` /
+   * `documentBuffer` supplied, or a load produced no document). Takes a render
+   * function (like `renderLogo` / `toolbarExtra`) or a plain `VNodeChild`.
+   * Omit to render the default "No document loaded" empty state.
+   */
+  placeholder?: VNodeChild | (() => VNodeChild);
   /** Additional CSS class name on the editor root. */
   className?: string;
   /** Additional inline styles on the editor root. */

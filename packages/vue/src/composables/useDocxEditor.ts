@@ -6,6 +6,7 @@
  */
 
 import {
+  computed,
   ref,
   onBeforeUnmount,
   shallowRef,
@@ -220,6 +221,13 @@ export interface UseDocxEditorReturn {
   /** Last parse error message, or null if the most recent load succeeded. */
   parseError: Ref<string | null>;
   /**
+   * True once a document has been loaded (and until teardown). The gate for
+   * the empty/placeholder state — mirrors React's `!history.state` check.
+   */
+  hasDocument: Ref<boolean>;
+  /** True while a document-buffer load is in flight. */
+  isLoading: Ref<boolean>;
+  /**
    * Fonts the loaded document references that the browser can render (embedded
    * faces + system-resolved), for the picker's "Document fonts" group.
    */
@@ -311,6 +319,11 @@ export function useDocxEditor(options: UseDocxEditorOptions): UseDocxEditorRetur
   const editorState = shallowRef<EditorState | null>(null);
   const isReady = ref(false);
   const parseError = ref<string | null>(null);
+  const hasDocument = computed(() => document.value !== null);
+  // Counter, not a boolean: a superseded load settling must not clear the
+  // loading flag while the newer one is still parsing.
+  const pendingLoads = ref(0);
+  const isLoading = computed(() => pendingLoads.value > 0);
   /**
    * Fonts the loaded document references that the browser can render (embedded
    * faces + system-resolved), for the picker's "Document fonts" group. Mirrors
@@ -745,6 +758,7 @@ export function useDocxEditor(options: UseDocxEditorOptions): UseDocxEditorRetur
   async function loadBuffer(buffer: ArrayBuffer | Uint8Array | Blob | File) {
     parseError.value = null;
     isReady.value = false;
+    pendingLoads.value++;
 
     try {
       const doc = await engine.load(buffer);
@@ -762,6 +776,8 @@ export function useDocxEditor(options: UseDocxEditorOptions): UseDocxEditorRetur
       const error = err instanceof Error ? err : new Error(String(err));
       parseError.value = error.message;
       onError?.(error);
+    } finally {
+      pendingLoads.value--;
     }
   }
 
@@ -836,6 +852,8 @@ export function useDocxEditor(options: UseDocxEditorOptions): UseDocxEditorRetur
     editorState,
     isReady,
     parseError,
+    hasDocument,
+    isLoading,
     documentFonts,
     layout,
     engineAnchorPositions,

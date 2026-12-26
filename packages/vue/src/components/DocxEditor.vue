@@ -112,7 +112,12 @@
       {{ parseError }}
     </div>
 
-    <div v-if="!isReady && !parseError" class="docx-editor-vue__loading">
+    <div v-else-if="showEmptyState" class="docx-editor-vue__empty">
+      <PlaceholderSlot v-if="placeholder" :content="placeholder" />
+      <DefaultPlaceholder v-else />
+    </div>
+
+    <div v-else-if="!isReady" class="docx-editor-vue__loading">
       <LoadingIndicatorSlot v-if="loadingIndicator" :content="loadingIndicator" />
       <template v-else>Loading...</template>
     </div>
@@ -452,6 +457,8 @@ import DocxEditorMenuBar from './DocxEditor/DocxEditorMenuBar.vue';
 import DocxEditorDialogs from './DocxEditor/DocxEditorDialogs.vue';
 import DocxEditorOverlays from './DocxEditor/DocxEditorOverlays.vue';
 import { LoadingIndicatorSlot } from './DocxEditor/loadingSlot';
+import { PlaceholderSlot } from './DocxEditor/placeholderSlot';
+import DefaultPlaceholder from './DocxEditor/DefaultPlaceholder.vue';
 import HyperlinkPopup from './ui/HyperlinkPopup.vue';
 import type { TrackedChangeEntry } from './sidebar/sidebarUtils';
 import type { EditorMode, DocxEditorProps } from './DocxEditor/types';
@@ -518,6 +525,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   initialZoom: 1,
   toolbarExtra: undefined,
   loadingIndicator: undefined,
+  placeholder: undefined,
   className: '',
   style: undefined,
   showOutline: false,
@@ -610,6 +618,8 @@ const {
   editorView,
   isReady,
   parseError,
+  hasDocument,
+  isLoading,
   documentFonts,
   layout,
   loadBuffer,
@@ -666,6 +676,17 @@ const {
 
 // Save path reads the SFC-owned comment list through the engine host.
 setSaveCommentsProvider(() => comments.value);
+
+// Empty state gate: no document source supplied (neither `document` nor
+// `documentBuffer`), no load in flight, and nothing loaded. A supplied source
+// keeps the loading branch until its parse settles (success → ready, failure →
+// parseError). Mirrors React's `!history.state` placeholder branch.
+const hasDocumentSource = computed(
+  () => props.document != null || props.documentBuffer != null
+);
+const showEmptyState = computed(
+  () => !hasDocument.value && !isLoading.value && !hasDocumentSource.value
+);
 
 // Host-facing comment callbacks + onEditorViewReady wiring (the `onComment*` /
 // `onEditorViewReady` props), threaded into the comment composables below.
