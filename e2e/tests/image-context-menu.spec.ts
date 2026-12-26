@@ -4,11 +4,11 @@
  * Asserts:
  *   1. Right-click on a floating image opens the layout menu, not the text menu.
  *   2. The menu highlights the image's current wrap type.
- *   3. The "In Line with Text" option is disabled (Scope C will enable it).
+ *   3. "In Line with Text" stays available for a floating image.
  *   4. Clicking "Top and Bottom" on a wrap-square float converts it to a block
  *      image; clicking "Behind Text" converts it to a wrapNone float.
- *   5. Right-click on an inline image opens the menu but every anchor option
- *      is disabled (inline↔anchor lives in Scope C).
+ *   5. Right-click on an inline image opens the menu with every option active
+ *      (inline ↔ anchor conversion is wired through `resolveAnchorAttrs`).
  */
 import { test, expect, type Page } from '@playwright/test';
 import { EditorPage } from '../helpers/editor-page';
@@ -41,8 +41,8 @@ test.describe('Image right-click layout menu', () => {
     await expect(menu).toBeVisible();
     // The fixture's wrap-square float anchors on the left → "Square Left".
     await expect(menu.locator('[data-wrap-type="squareLeft"][data-current="true"]')).toHaveCount(1);
-    // "In Line with Text" is enabled when the image is floating (Scope C).
-    await expect(menu.locator('[data-wrap-type="inline"][data-disabled="false"]')).toHaveCount(1);
+    // "In Line with Text" is offered for a floating image (inline↔anchor).
+    await expect(menu.locator('[data-wrap-type="inline"]')).toBeEnabled();
   });
 
   test('clicking "Square Right" flips the float to right-anchored', async ({ page }) => {
@@ -146,10 +146,10 @@ test.describe('Image right-click layout menu', () => {
     // clickable — picking it is a no-op via PM command early-return,
     // matching Word's behavior.
     await expect(menu.locator('[data-wrap-type="inline"][data-current="true"]')).toHaveCount(1);
-    // No options are visually disabled — the menu reads consistently
+    // No option is ever rendered disabled — the menu reads consistently
     // regardless of the image's current state.
     for (const wt of ['inline', 'squareLeft', 'squareRight', 'behind', 'inFront']) {
-      await expect(menu.locator(`[data-wrap-type="${wt}"][data-disabled="false"]`)).toHaveCount(1);
+      await expect(menu.locator(`[data-wrap-type="${wt}"]`)).toBeEnabled();
     }
   });
 

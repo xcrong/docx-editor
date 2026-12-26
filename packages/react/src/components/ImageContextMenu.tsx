@@ -4,9 +4,9 @@
  * Right-click menu shown on a rendered image. Mirrors Word's image menu —
  * layout options at the top, then the standard text actions (Cut / Copy /
  * Paste / Delete) below a divider so the user can do everything for the image
- * without flipping menus. All five layout transitions are wired through
- * `setImageWrapType`; the "In Line with Text" option is disabled only when the
- * image is already inline (clicking would no-op).
+ * without flipping menus. All five layout transitions (including inline ↔
+ * anchor) are wired through `setImageWrapType`; every row is an active
+ * menuitem and picking the current option is a no-op.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,7 +15,6 @@ import type { ImageLayoutTarget } from '@xcrong/docx-editor-core/prosemirror/com
 import {
   IMAGE_LAYOUT_OPTIONS,
   deriveLayoutChoice,
-  isImageLayoutOptionEnabled,
   type ImageLayoutIconHint,
   type ImageLayoutOptionDef,
 } from '@xcrong/docx-editor-core/layout-painter';
@@ -52,8 +51,8 @@ export interface ImageContextMenuProps {
   /** Current cssFloat of the right-clicked image — disambiguates Square Left
    *  vs Square Right when `currentWrapType` is `square` / `tight` / `through`. */
   currentCssFloat?: ImageAttrsCssFloat;
-  /** Called when the user picks a layout choice. Inline transitions are gated
-   *  until the structural follow-up — that item is disabled and won't fire. */
+  /** Called when the user picks a layout choice. Every option dispatches —
+   *  picking the option that matches the current state is a no-op upstream. */
   onApplyLayout: (target: ImageLayoutTarget) => void;
   /** Optional text actions appended after the layout section (Cut/Copy/etc). */
   textActions?: ImageContextMenuTextAction[];
@@ -89,11 +88,9 @@ export const ImageContextMenu: React.FC<ImageContextMenuProps> = ({
   );
 
   // Keep the navigable index space stable across renders so the keydown effect
-  // doesn't rebind its listener on every render.
-  const enabledLayout = useMemo(
-    () => IMAGE_LAYOUT_OPTIONS.filter((o) => isImageLayoutOptionEnabled(o, currentWrapType)),
-    [currentWrapType]
-  );
+  // doesn't rebind its listener on every render. Text actions are the only rows
+  // that can be unavailable, so they're the only ones filtered out of the nav
+  // order.
   const navigableTextActions = useMemo(
     () => (textActions ?? []).filter((a) => !a.disabled),
     [textActions]
@@ -102,7 +99,7 @@ export const ImageContextMenu: React.FC<ImageContextMenuProps> = ({
   // indexes 0-1 and everything else shifts down by two. Keeps arrow-key /
   // Enter parity with the rest.
   const headerCount = onOpenProperties ? 2 : 0;
-  const totalNavigable = headerCount + enabledLayout.length + navigableTextActions.length;
+  const totalNavigable = headerCount + IMAGE_LAYOUT_OPTIONS.length + navigableTextActions.length;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -147,13 +144,14 @@ export const ImageContextMenu: React.FC<ImageContextMenuProps> = ({
           // Alt text lives in the properties dialog — same flow.
           onOpenProperties?.();
           onClose();
-        } else if (highlightedIndex < headerCount + enabledLayout.length) {
-          // `inline` is filtered out of `enabledLayout` by `isLayoutOptionEnabled`,
-          // so this assertion holds.
-          onApplyLayout(enabledLayout[highlightedIndex - headerCount].choice as ImageLayoutTarget);
+        } else if (highlightedIndex < headerCount + IMAGE_LAYOUT_OPTIONS.length) {
+          onApplyLayout(
+            IMAGE_LAYOUT_OPTIONS[highlightedIndex - headerCount].choice as ImageLayoutTarget
+          );
           onClose();
         } else if (onTextAction) {
-          const ta = navigableTextActions[highlightedIndex - headerCount - enabledLayout.length];
+          const ta =
+            navigableTextActions[highlightedIndex - headerCount - IMAGE_LAYOUT_OPTIONS.length];
           if (ta) {
             onTextAction(ta.action);
             onClose();
@@ -166,7 +164,6 @@ export const ImageContextMenu: React.FC<ImageContextMenuProps> = ({
   }, [
     isOpen,
     highlightedIndex,
-    enabledLayout,
     navigableTextActions,
     totalNavigable,
     headerCount,
@@ -179,10 +176,10 @@ export const ImageContextMenu: React.FC<ImageContextMenuProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const initialIdx = currentChoice
-      ? enabledLayout.findIndex((o) => o.choice === currentChoice)
+      ? IMAGE_LAYOUT_OPTIONS.findIndex((o) => o.choice === currentChoice)
       : -1;
     setHighlightedIndex(initialIdx >= 0 ? headerCount + initialIdx : 0);
-  }, [isOpen, currentChoice, enabledLayout, headerCount]);
+  }, [isOpen, currentChoice, headerCount]);
 
   const getMenuStyle = useCallback((): React.CSSProperties => {
     const menuWidth = 260;
@@ -309,15 +306,12 @@ export const ImageContextMenu: React.FC<ImageContextMenuProps> = ({
           />
         </>
       )}
-      {IMAGE_LAYOUT_OPTIONS.map((option: ImageLayoutOptionDef) => {
+      {IMAGE_LAYOUT_OPTIONS.map((option: ImageLayoutOptionDef, optIdx: number) => {
         const isCurrent = option.choice === currentChoice;
-        const isEnabled = isImageLayoutOptionEnabled(option, currentWrapType);
-        const navIdx = isEnabled
-          ? headerCount + enabledLayout.findIndex((o) => o.choice === option.choice)
-          : -1;
-        const isHighlighted = navIdx >= 0 && navIdx === highlightedIndex;
-        // Always show the descriptive tooltip — disabled options are disabled
-        // because they would no-op against the current image.
+        const navIdx = headerCount + optIdx;
+        const isHighlighted = navIdx === highlightedIndex;
+        // Tooltip describes what the option does — it never states availability,
+        // since every layout option is applicable to any image.
         const tooltip = t(`imageWrap.menuDesc.${option.i18nDescKey}` as never);
         return (
           <button
@@ -326,16 +320,11 @@ export const ImageContextMenu: React.FC<ImageContextMenuProps> = ({
             role="menuitem"
             data-wrap-type={option.choice}
             data-current={isCurrent ? 'true' : 'false'}
-            data-disabled={!isEnabled ? 'true' : 'false'}
-            disabled={!isEnabled}
             onClick={() => {
-              if (!isEnabled) return;
               onApplyLayout(option.choice as ImageLayoutTarget);
               onClose();
             }}
-            onMouseEnter={() => {
-              if (navIdx >= 0) setHighlightedIndex(navIdx);
-            }}
+            onMouseEnter={() => setHighlightedIndex(navIdx)}
             title={tooltip}
             style={{
               display: 'flex',
@@ -345,11 +334,10 @@ export const ImageContextMenu: React.FC<ImageContextMenuProps> = ({
               padding: '8px 12px',
               border: 'none',
               background: isHighlighted ? 'var(--doc-primary-light)' : 'transparent',
-              cursor: isEnabled ? 'pointer' : 'not-allowed',
+              cursor: 'pointer',
               fontSize: '13px',
-              color: isEnabled ? 'var(--doc-text)' : 'var(--doc-text-placeholder)',
+              color: 'var(--doc-text)',
               textAlign: 'left',
-              opacity: isEnabled ? 1 : 0.55,
             }}
           >
             <span
@@ -388,7 +376,7 @@ export const ImageContextMenu: React.FC<ImageContextMenuProps> = ({
             const navIdx = item.disabled
               ? -1
               : headerCount +
-                enabledLayout.length +
+                IMAGE_LAYOUT_OPTIONS.length +
                 navigableTextActions.findIndex((a) => a.action === item.action);
             const isHighlighted = navIdx === highlightedIndex && !item.disabled;
             return (
