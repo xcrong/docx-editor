@@ -69,6 +69,9 @@ import type {
 } from '@xcrong/docx-editor-core/layout-engine/types';
 import { enclosingSdtGroupIds, applySdtFocus } from '@xcrong/docx-editor-core/layout-painter';
 import { suggestingCommandFactories } from './suggestingCommands';
+import { notifyRenderedDomContextReady } from './renderedDomContextReady';
+import { createRenderedDomContext } from '@xcrong/docx-editor-core/plugin-api/RenderedDomContext';
+import type { RenderedDomContext } from '@xcrong/docx-editor-core/plugin-api';
 import type { Document, HeaderFooter } from '@xcrong/docx-editor-core/types/document';
 import type { LayoutSelectionGate } from '@xcrong/docx-editor-core/prosemirror';
 
@@ -185,6 +188,13 @@ export interface UseDocxEditorOptions {
   onError?: (error: Error) => void;
   /** Callback on selection change */
   onSelectionUpdate?: () => void;
+  /**
+   * Getter for the host's `onRenderedDomContextReady` callback. Read at paint
+   * time so a swapped callback is honored without re-creating the composable,
+   * and so no context is built while nobody is listening (React guards its
+   * `onPainted` hook the same way).
+   */
+  getOnRenderedDomContextReady?: () => ((context: RenderedDomContext) => void) | undefined;
   /** External ProseMirror plugins supplied by the host app. */
   externalPlugins?: Plugin[];
   /** Coordinates layout updates with visible selection/decoration overlays. */
@@ -288,6 +298,7 @@ export function useDocxEditor(options: UseDocxEditorOptions): UseDocxEditorRetur
     onChange,
     onError,
     onSelectionUpdate,
+    getOnRenderedDomContextReady,
     externalPlugins = [],
     syncCoordinator,
     editorMode,
@@ -416,6 +427,18 @@ export function useDocxEditor(options: UseDocxEditorOptions): UseDocxEditorRetur
       if (!container) return false;
       applyScrollRestore(pending, container, container);
       return true;
+    },
+    // Mirrors React's `onPainted` hook in
+    // `react/components/DocxEditor/hooks/useLayoutPipeline.ts`: the engine calls
+    // this right after `renderPages`, so the painted pages the context measures
+    // already exist.
+    onPainted: () => {
+      notifyRenderedDomContextReady(
+        getOnRenderedDomContextReady?.(),
+        pagesContainer.value,
+        getZoom?.() ?? 1,
+        createRenderedDomContext
+      );
     },
     onError: (error) => {
       console.error('[useDocxEditor] Layout pipeline error:', error);

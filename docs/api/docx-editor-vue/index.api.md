@@ -23,6 +23,7 @@ import { FontOption } from '@xcrong/docx-editor-core/utils/fontOptions';
 import { MaybeRef } from 'vue';
 import { Plugin as Plugin_2 } from 'prosemirror-state';
 import { PMContentControl } from '@xcrong/docx-editor-core/prosemirror';
+import { RenderedDomContext } from '@xcrong/docx-editor-core/plugin-api';
 import { ScrollToParaIdOptions } from '@xcrong/docx-editor-core/utils';
 import { SelectionState } from '@xcrong/docx-editor-core/prosemirror';
 import { StyleValue } from 'vue';
@@ -79,6 +80,7 @@ export interface DocxEditorProps {
     onModeChange?: (mode: EditorMode) => void;
     onOpen?: (file: File) => void | Promise<void>;
     onPrint?: () => void;
+    onRenderedDomContextReady?: (context: RenderedDomContext) => void;
     onSelectionChange?: (state: SelectionState | null) => void;
     readOnly?: boolean;
     renderLogo?: () => VNodeChild;

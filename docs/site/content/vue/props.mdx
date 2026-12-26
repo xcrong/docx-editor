@@ -219,6 +219,23 @@ These React callbacks are also available as props, so the `@kebab-case` listener
 | `onDocumentNameChange` | `@document-name-change` |
 | `onEditorViewReady` | `@editor-view-ready` |
 | `onPrint` | `@print` |
+| `onRenderedDomContextReady` | `@rendered-dom-context-ready` |
+
+`onRenderedDomContextReady` receives a `RenderedDomContext` over the painted pages container after every paint pass — the same timing as React, so plugin code can map ProseMirror positions to pixel coordinates. It fires only once the pages DOM exists:
+
+```vue
+<script setup lang="ts">
+import { DocxEditor, type RenderedDomContext } from '@xcrong/docx-editor-vue/plugin-api';
+
+function onContext(context: RenderedDomContext) {
+  console.log(context.getCoordinatesForPosition(0));
+}
+</script>
+
+<template>
+  <DocxEditor :document-buffer="buf" :on-rendered-dom-context-ready="onContext" />
+</template>
+```
 
 There is no `@save`, `@copy`, `@cut`, or `@paste` in Vue. For saving, call `save()` on the template ref; for clipboard hooks, use the `useClipboard` composable from `/composables`. Font readiness arrives through the `on-fonts-loaded` prop rather than an event.
 
