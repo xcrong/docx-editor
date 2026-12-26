@@ -180,6 +180,25 @@ export function extractTrackedChanges(state: EditorState | null): TrackedChanges
           });
         }
       }
+      // Tracked list-assignment insertion (`<w:pPr><w:numPr><w:ins/>`).
+      // The numbering reads as the accepted state; the card lets the reviewer
+      // keep or drop it.
+      const numPrIns = node.attrs.numPrIns as {
+        revisionId: number;
+        author: string;
+        date: string | null;
+      } | null;
+      if (numPrIns) {
+        raw.push({
+          type: 'numberingChange',
+          text: node.textContent || '',
+          author: numPrIns.author || '',
+          date: numPrIns.date ?? undefined,
+          from: pos,
+          to: pos + node.nodeSize,
+          revisionId: numPrIns.revisionId,
+        });
+      }
       // Section-property change carried on this paragraph's section
       // properties (pPr-level w:sectPrChange). Body-level changes live on
       // the document's final section properties, outside the PM doc.

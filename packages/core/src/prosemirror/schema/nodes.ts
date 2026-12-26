@@ -271,6 +271,15 @@ export interface ParagraphAttrs {
    * rejected.
    */
   customXmlRangeMarkers?: CustomXmlRangeMarker[] | null;
+
+  /**
+   * Tracked list-assignment insertion (`<w:pPr><w:numPr><w:ins/>`,
+   * `CT_NumPr`, wml.xsd:1004). Same shape and provenance as `pPrIns`.
+   * `numPr` still holds the numbering, so a tracked-inserted list reads as
+   * the accepted state (Word paints the marker); accept clears this attr
+   * and keeps the numbering, reject removes the inserted numbering.
+   */
+  numPrIns?: RevisionInfo | null;
 }
 
 /**

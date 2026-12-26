@@ -903,7 +903,8 @@
     "runSubscriptApplied": "सबस्क्रिप्ट लागू",
     "runSuperscriptApplied": "सुपरस्क्रिप्ट लागू",
     "runUnderlineAdded": "रेखांकन जोड़ा गया",
-    "runUnderlineRemoved": "रेखांकन हटाया गया"
+    "runUnderlineRemoved": "रेखांकन हटाया गया",
+    "numberingChange": null
   },
   "contentControls": {
     "noOptions": "कोई विकल्प नहीं"

@@ -903,7 +903,8 @@
     "runSubscriptApplied": "כתב תחתי הוחל",
     "runSuperscriptApplied": "כתב עילי הוחל",
     "runUnderlineAdded": "קו תחתון נוסף",
-    "runUnderlineRemoved": "קו תחתון הוסר"
+    "runUnderlineRemoved": "קו תחתון הוסר",
+    "numberingChange": null
   },
   "contentControls": {
     "noOptions": "אין אפשרויות"

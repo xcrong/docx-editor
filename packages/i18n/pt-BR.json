@@ -903,7 +903,8 @@
     "runSubscriptApplied": "Subscrito aplicado",
     "runSuperscriptApplied": "Sobrescrito aplicado",
     "runUnderlineAdded": "Sublinhado adicionado",
-    "runUnderlineRemoved": "Sublinhado removido"
+    "runUnderlineRemoved": "Sublinhado removido",
+    "numberingChange": null
   },
   "contentControls": {
     "noOptions": "Nenhuma opção"

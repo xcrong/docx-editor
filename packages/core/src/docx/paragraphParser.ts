@@ -162,6 +162,17 @@ export function parseParagraph(
     );
     if (markChanges) paragraph.paraRPrChange = markChanges;
 
+    // Tracked list-assignment insertion (`w:pPr/w:numPr/w:ins`, CT_NumPr,
+    // wml.xsd:1004). The numbering itself already parsed into
+    // `formatting.numPr`, so the list renders as the accepted state; the
+    // marker rides a separate field so it never perturbs numPr comparisons.
+    const numPrEl = findChild(pPr, 'w', 'numPr');
+    const numPrInsEl = numPrEl ? findChild(numPrEl, 'w', 'ins') : null;
+    if (numPrInsEl) {
+      const info = parseTrackedChangeAttrs(numPrInsEl);
+      if (info) paragraph.numPrIns = info;
+    }
+
     // Check for section properties within paragraph (marks end of a section)
     const sectPr = findChild(pPr, 'w', 'sectPr');
     if (sectPr) {

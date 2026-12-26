@@ -903,7 +903,8 @@
     "runSubscriptApplied": "Alt simge uygulandı",
     "runSuperscriptApplied": "Üst simge uygulandı",
     "runUnderlineAdded": "Altı çizili eklendi",
-    "runUnderlineRemoved": "Altı çizili kaldırıldı"
+    "runUnderlineRemoved": "Altı çizili kaldırıldı",
+    "numberingChange": null
   },
   "contentControls": {
     "noOptions": "Seçenek yok"

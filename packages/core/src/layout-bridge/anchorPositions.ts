@@ -88,8 +88,8 @@ export function computeCommentAnchorPositions(
     // hasPositions check stays false and the whole rail renders at opacity 0.
     //
     // The attrs use three different shapes for the revisionId:
-    //   • flat       — trIns / trDel / pPrIns / pPrDel / pPrMoveFrom / pPrMoveTo:
-    //                  `{ revisionId, ... }`
+    //   • flat       — trIns / trDel / pPrIns / pPrDel / pPrMoveFrom / pPrMoveTo /
+    //                  numPrIns: `{ revisionId, ... }`
     //   • nested     — cellMarker: `{ kind, info: { revisionId, ... } }`
     //   • array+info — *PrChange (paragraph/row/cell/table): `[{ info: { id } }, ...]`
     // Pre-fix all three by extracting the revisionId at registration time.
@@ -102,6 +102,7 @@ export function computeCommentAnchorPositions(
         attrs.pPrDel,
         attrs.pPrMoveFrom,
         attrs.pPrMoveTo,
+        attrs.numPrIns,
       ];
       for (const entry of flat) {
         const revId = (entry as { revisionId?: unknown } | null | undefined)?.revisionId;

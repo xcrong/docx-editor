@@ -94,6 +94,13 @@ export interface TableCellMarkerSite {
   cellKind: 'ins' | 'del' | 'merge';
 }
 
+export interface NumberingChangeSite {
+  /** Position immediately before the paragraph's open tag. */
+  pos: number;
+  /** The paragraph node carrying the `numPrIns` attr. */
+  node: import('prosemirror-model').Node;
+}
+
 /**
  * Walk the document and collect every paragraph that carries a paragraph-mark
  * revision attr (`pPrIns`, `pPrDel`, `pPrMoveFrom`, `pPrMoveTo`) with the
@@ -538,6 +545,94 @@ export function clearSectionPropertyChange(tr: Transaction, paraStart: number): 
   const { sectPrChange: _dropped, ...rest } = sectProps;
   void _dropped;
   tr.setNodeMarkup(paraStart, undefined, { ...para.attrs, _sectionProperties: rest });
+}
+
+/**
+ * Walk the document for paragraph nodes carrying a tracked list-assignment
+ * insertion (`w:pPr/w:numPr/w:ins`, `CT_NumPr`, wml.xsd:1004) with the given
+ * revision id.
+ */
+export function findNumberingChangeSites(
+  state: EditorState,
+  revisionId: number
+): NumberingChangeSite[] {
+  const sites: NumberingChangeSite[] = [];
+  state.doc.descendants((node, pos) => {
+    if (node.type.name !== 'paragraph') return;
+    const info = node.attrs.numPrIns as { revisionId: number } | null;
+    if (info && info.revisionId === revisionId) sites.push({ pos, node });
+  });
+  return sites;
+}
+
+/**
+ * Resolve every tracked list-assignment insertion sharing `revisionId`.
+ *
+ * `accept` clears the marker and keeps the numbering (the accepted state —
+ * the paragraph stays a list item).
+ *
+ * `reject` clears the marker AND removes the inserted numbering. The schema
+ * gives `w:ins` no prior-state child and `CT_NumPr` has no `del` member, so
+ * the pre-change numbering is read from the paragraph's newest `w:pPrChange`
+ * snapshot when the document carries one; otherwise the paragraph had no
+ * numbering and `numPr` is dropped. Returns `true` when at least one site
+ * resolved.
+ */
+export function resolveNumberingChange(
+  tr: Transaction,
+  state: EditorState,
+  revisionId: number,
+  mode: 'accept' | 'reject'
+): boolean {
+  const sites = findNumberingChangeSites(state, revisionId);
+  if (sites.length === 0) return false;
+  let resolved = false;
+  for (const site of sites) {
+    const pos = tr.mapping.map(site.pos);
+    const live = tr.doc.nodeAt(pos);
+    if (!live || live.type.name !== 'paragraph') continue;
+    const marker = live.attrs.numPrIns as { revisionId: number } | null;
+    if (marker?.revisionId !== revisionId) continue;
+
+    if (mode === 'accept') {
+      tr.setNodeMarkup(pos, undefined, { ...live.attrs, numPrIns: null });
+      resolved = true;
+      continue;
+    }
+
+    const priorNumPr = priorNumberingOf(live.attrs.pPrChange);
+    const next: Record<string, unknown> = {
+      ...live.attrs,
+      numPr: priorNumPr,
+      numPrIns: null,
+    };
+    if (priorNumPr == null) {
+      // No numbering survives — drop the derived marker hints too, or a stale
+      // glyph would keep painting on a now-plain paragraph.
+      next.listIsBullet = null;
+      next.listNumFmt = null;
+      next.listMarker = null;
+    }
+    tr.setNodeMarkup(pos, undefined, next);
+    resolved = true;
+  }
+  return resolved;
+}
+
+/**
+ * The numbering in effect before a tracked list-assignment insertion — read
+ * from the newest `w:pPrChange` full-snapshot prior (absence of `numPr` in a
+ * prior snapshot means "no numbering" per `CT_PPrBase`). `null` when the
+ * paragraph carries no snapshot at all.
+ */
+function priorNumberingOf(pPrChange: unknown): { numId?: number; ilvl?: number } | null {
+  if (!Array.isArray(pPrChange) || pPrChange.length === 0) return null;
+  const newest = pPrChange[pPrChange.length - 1] as {
+    previousFormatting?: { numPr?: { numId?: number; ilvl?: number } | null };
+  };
+  const numPr = newest?.previousFormatting?.numPr;
+  if (!numPr || typeof numPr !== 'object') return null;
+  return { numId: numPr.numId, ilvl: numPr.ilvl };
 }
 
 /** Find every table row carrying `trIns` or `trDel` with the given id. */

@@ -903,7 +903,8 @@
     "runSubscriptApplied": "Indice appliqué",
     "runSuperscriptApplied": "Exposant appliqué",
     "runUnderlineAdded": "Souligné ajouté",
-    "runUnderlineRemoved": "Souligné supprimé"
+    "runUnderlineRemoved": "Souligné supprimé",
+    "numberingChange": null
   },
   "contentControls": {
     "noOptions": "Aucune option"

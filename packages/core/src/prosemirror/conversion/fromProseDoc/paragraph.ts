@@ -130,6 +130,14 @@ export function convertPMParagraph(node: PMNode): Paragraph {
       ...(attrs.pPrMoveTo.date ? { date: attrs.pPrMoveTo.date } : {}),
     };
   }
+  // Round-trip tracked list-assignment insertions (`w:pPr/w:numPr/w:ins`).
+  if (attrs.numPrIns) {
+    paragraph.numPrIns = {
+      id: attrs.numPrIns.revisionId,
+      author: attrs.numPrIns.author,
+      ...(attrs.numPrIns.date ? { date: attrs.numPrIns.date } : {}),
+    };
+  }
   // Round-trip paragraph-property-change history.
   if (attrs.pPrChange && attrs.pPrChange.length > 0) {
     paragraph.propertyChanges = attrs.pPrChange;

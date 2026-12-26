@@ -903,7 +903,8 @@
     "runSubscriptApplied": "Zastosowano indeks dolny",
     "runSuperscriptApplied": "Zastosowano indeks górny",
     "runUnderlineAdded": "Dodano podkreślenie",
-    "runUnderlineRemoved": "Usunięto podkreślenie"
+    "runUnderlineRemoved": "Usunięto podkreślenie",
+    "numberingChange": null
   },
   "contentControls": {
     "noOptions": "Brak opcji"

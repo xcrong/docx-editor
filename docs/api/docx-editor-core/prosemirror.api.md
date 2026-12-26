@@ -463,6 +463,7 @@ export interface ParagraphAttrs {
         numId?: number;
         ilvl?: number;
     };
+    numPrIns?: RevisionInfo | null;
     _originalFormatting?: ParagraphFormatting;
     _originalRunBoundaries?: Array<{
         text: string;

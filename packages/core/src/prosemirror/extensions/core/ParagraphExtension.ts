@@ -238,6 +238,8 @@ const paragraphNodeSpec: NodeSpec = {
     hangingIndent: { default: false },
     numPr: { default: null },
     numPrFromStyle: { default: null },
+    // Tracked list-assignment insertion (`w:pPr/w:numPr/w:ins`, CT_NumPr).
+    numPrIns: { default: null },
     listNumFmt: { default: null },
     listIsBullet: { default: null },
     listMarker: { default: null },

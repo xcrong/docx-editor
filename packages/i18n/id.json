@@ -624,7 +624,8 @@
     "runSubscriptApplied": "Subskrip diterapkan",
     "runSuperscriptApplied": "Superskrip diterapkan",
     "runUnderlineAdded": "Garis bawah ditambahkan",
-    "runUnderlineRemoved": "Garis bawah dihapus"
+    "runUnderlineRemoved": "Garis bawah dihapus",
+    "numberingChange": null
   },
   "contextMenu": {
     "ariaLabel": "Menu tindakan AI",

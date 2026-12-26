@@ -29,7 +29,7 @@ import type {
 
 import { serializeTextFormatting } from './runSerializer';
 import { serializeSectionProperties } from './sectionPropertiesSerializer';
-import { escapeXml } from './xmlUtils';
+import { escapeXml, serializeTrackedChangeAttrs } from './xmlUtils';
 import {
   serializeFrameProperties,
   serializeIndentation,
@@ -40,21 +40,6 @@ import {
   serializeTabStops,
 } from './paragraphSerializer/properties';
 import { serializeParagraphContent } from './paragraphSerializer/content';
-
-/**
- * Format a tracked-change attribute triple `(w:id, w:author, w:date)` for
- * emission on any `CT_TrackChange` element. `w:date` is omitted when absent
- * per schema (`use="optional"`).
- */
-function serializeTrackedChangeAttrs(info: TrackedChangeInfo): string {
-  const normalizedId = Number.isInteger(info.id) && info.id >= 0 ? info.id : 0;
-  const author =
-    typeof info.author === 'string' && info.author.length > 0 ? info.author : 'Unknown';
-  const parts = [`w:id="${normalizedId}"`, `w:author="${escapeXml(author)}"`];
-  const date = typeof info.date === 'string' && info.date.length > 0 ? info.date : undefined;
-  if (date) parts.push(`w:date="${escapeXml(date)}"`);
-  return parts.join(' ');
-}
 
 /**
  * Build the pPr/rPr element string for a paragraph, merging:
@@ -134,9 +119,18 @@ export function serializeParagraphFormatting(
     sectionProperties?: SectionProperties;
     pPrMoveFrom?: TrackedChangeInfo;
     pPrMoveTo?: TrackedChangeInfo;
+    numPrIns?: TrackedChangeInfo;
   }
 ): string {
   const parts: string[] = [];
+  const numPrIns = options?.numPrIns;
+
+  if (!formatting && numPrIns) {
+    // A `w:numPr` that carries ONLY the tracked-change marker (no numId/ilvl)
+    // parses to no formatting at all — still re-emit it so the revision is
+    // not silently dropped on save.
+    parts.push(serializeNumbering(undefined, numPrIns));
+  }
 
   if (formatting) {
     // Style reference (must be first)
@@ -193,7 +187,7 @@ export function serializeParagraphFormatting(
     const styleSourcedNumPr =
       formatting.numPrFromStyle != null &&
       JSON.stringify(formatting.numPr) === JSON.stringify(formatting.numPrFromStyle);
-    const numPrXml = styleSourcedNumPr ? '' : serializeNumbering(formatting.numPr);
+    const numPrXml = styleSourcedNumPr ? '' : serializeNumbering(formatting.numPr, numPrIns);
     if (numPrXml) {
       parts.push(numPrXml);
     }
@@ -393,6 +387,7 @@ export function serializeParagraph(paragraph: Paragraph): string {
       ...(paragraph.sectionProperties ? { sectionProperties: paragraph.sectionProperties } : {}),
       ...(paragraph.pPrMoveFrom ? { pPrMoveFrom: paragraph.pPrMoveFrom } : {}),
       ...(paragraph.pPrMoveTo ? { pPrMoveTo: paragraph.pPrMoveTo } : {}),
+      ...(paragraph.numPrIns ? { numPrIns: paragraph.numPrIns } : {}),
     }
   );
   if (pPrXml) {
