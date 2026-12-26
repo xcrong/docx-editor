@@ -212,7 +212,7 @@ These React callbacks are also available as props, so the `@kebab-case` listener
 | `onEditorViewReady` | `@editor-view-ready` |
 | `onPrint` | `@print` |
 
-There is no `@save`, `@fonts-loaded`, `@copy`, `@cut`, or `@paste` in Vue. For saving, call `save()` on the template ref; for clipboard hooks, use the `useClipboard` composable from `/composables`.
+There is no `@save` event, `@fonts-loaded`, `@copy`, `@cut`, or `@paste` in Vue. For saving, pass the `on-save` prop (below) or call `save()` on the template ref; for clipboard hooks, use the `useClipboard` composable from `/composables`.
 
 ```vue
 <DocxEditor
@@ -237,6 +237,14 @@ Like React, the built-in `File > Open` item and Cmd/Ctrl+O load a picked `.docx`
 ```
 
 `on-open` is useful when a collaborative binding owns the document state. Omit it to keep the built-in local load.
+
+### Save callback
+
+`on-save` mirrors React's `onSave`: it receives the `.docx` bytes (`ArrayBuffer`) whenever the editor serializes the document — the built-in `File > Save` download and the `save()` ref method both fire it. Errors from the serializer surface through `@error`.
+
+```vue
+<DocxEditor :document="doc" :on-save="(buf) => upload(buf)" />
+```
 
 ### Styling
 

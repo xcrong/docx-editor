@@ -91,7 +91,9 @@ Parse and render errors surface through the `onError` prop; attach it and forwar
 Two paths produce a `.docx` buffer:
 
 - `ref.save()` returns `Promise<ArrayBuffer | null>`. Call it whenever you want bytes (autosave, your own save button).
-- The `onSave` prop fires with an `ArrayBuffer` when the user invokes Save through the built-in toolbar UI (Ctrl/Cmd+S or the File menu).
+- The `onSave` prop fires with an `ArrayBuffer` when the editor serializes a document — the built-in Save path (Ctrl/Cmd+S or the File menu) and `ref.save()` both fire it.
+
+The Vue adapter has the same two paths: `save()` on the template ref and the `on-save` prop (`:on-save="(buf) => upload(buf)"`).
 
 ```tsx
 <DocxEditor
