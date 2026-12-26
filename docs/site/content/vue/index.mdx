@@ -61,7 +61,7 @@ Every export is in the [Vue API reference](/docs/1.x/api/vue).
 
 ## Parity with React
 
-`scripts/parity/parity.contract.json` lists every public prop and ref member shipped under either adapter, grouped as paired, deferred-in-Vue, or adapter-specific. CI parses both packages' API snapshots and fails when the contract changes without an update. Deferred-in-Vue items today include the `agentPanel` prop, the controlled `comments` prop, `onSave`/`onFontsLoaded`/clipboard callbacks, and the plugin overlay surface. Items in the paired bucket are expected to behave the same in both adapters.
+`scripts/parity/parity.contract.json` lists every public prop and ref member shipped under either adapter, grouped as paired, deferred-in-Vue, or adapter-specific. CI parses both packages' API snapshots and fails when the contract changes without an update. Deferred-in-Vue items today include the `agentPanel` prop, the controlled `comments` prop, `onSave`/`onFontsLoaded`, the `onCopy`/`onPaste` clipboard callbacks, and the plugin overlay surface. Items in the paired bucket are expected to behave the same in both adapters.
 
 ## Agent integration
 

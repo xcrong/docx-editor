@@ -72,6 +72,7 @@ export interface DocxEditorProps {
     onCommentResolve?: (comment: Comment_2) => void;
     onCommentsChange?: (comments: Comment_2[]) => void;
     onCommentsSidebarOpenChange?: (open: boolean) => void;
+    onCut?: () => void;
     onDocumentNameChange?: (name: string) => void;
     onEditorViewReady?: (view: EditorView) => void;
     onError?: (error: Error) => void;
