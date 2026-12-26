@@ -8,11 +8,14 @@
 export type BlockContent = Paragraph | Table | BlockSdt;
 
 // @public
+export type BlockMarker = BookmarkStart | BookmarkEnd | CustomXmlStart | CustomXmlEnd;
+
+// @public
 export interface BlockSdt {
     content: BlockContent[];
-    leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    leadingBlockMarkers?: BlockMarker[];
     properties: SdtProperties;
-    trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    trailingBlockMarkers?: BlockMarker[];
     // (undocumented)
     type: 'blockSdt';
 }
@@ -98,6 +101,19 @@ export interface ComplexField {
     instruction: string;
     // (undocumented)
     type: 'complexField';
+}
+
+// @public
+export interface CustomXmlEnd {
+    // (undocumented)
+    type: 'customXmlEnd';
+}
+
+// @public
+export interface CustomXmlStart {
+    attributes?: Record<string, string>;
+    // (undocumented)
+    type: 'customXmlStart';
 }
 
 // @public
@@ -449,7 +465,7 @@ export type PageOrientation = 'portrait' | 'landscape';
 export interface Paragraph {
     content: ParagraphContent[];
     formatting?: ParagraphFormatting;
-    leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    leadingBlockMarkers?: BlockMarker[];
     listRendering?: ListRendering;
     paraId?: string;
     paraRPrChange?: ParagraphMarkPropertyChange[];
@@ -459,7 +475,7 @@ export interface Paragraph {
     renderedPageBreakBefore?: boolean;
     sectionProperties?: SectionProperties;
     textId?: string;
-    trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    trailingBlockMarkers?: BlockMarker[];
     // (undocumented)
     type: 'paragraph';
 }
@@ -769,10 +785,10 @@ export interface Table {
     columnWidths?: number[];
     formatting?: TableFormatting;
     gridChange?: TableGridChange;
-    leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    leadingBlockMarkers?: BlockMarker[];
     propertyChanges?: TablePropertyChange[];
     rows: TableRow[];
-    trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    trailingBlockMarkers?: BlockMarker[];
     // (undocumented)
     type: 'table';
 }

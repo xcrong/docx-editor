@@ -1,5 +1,5 @@
 /**
- * Note body block-level fidelity (PR #646 F3 regression)
+ * Note body block-level fidelity (PR #646 F3 regression / issue #168)
  *
  * When #646 made footnote/endnote bodies editable, the parse→model→reserialize
  * path dropped block-level constructs the old verbatim copy preserved:
@@ -7,14 +7,18 @@
  *   - block-level bookmarks (w:bookmarkStart / w:bookmarkEnd)
  *   - w:customXml
  *
- * The fix gates the model rewrite: a note carrying an unmodeled child falls
- * back to a verbatim copy of its original XML, restoring pre-#646 fidelity
- * while keeping #646's editability for ordinary notes.
+ * #646 gated the model rewrite (a note carrying one of those fell back to a
+ * verbatim copy of its original XML), which kept the constructs but froze the
+ * note: edits to it were dropped on save.
  *
- * Follow-up: note bodies now reuse the body block parser, so block-level
- * `w:sdt` is modeled (as `BlockSdt`) and no longer forces the verbatim gate —
- * only note-level bookmarks and `w:customXml` still do. The sdt-only test below
- * pins that: such a note is rebuilt from the model and stays editable.
+ * Follow-ups closed that gate by modeling the constructs instead:
+ *   - block-level `w:sdt` → `BlockSdt`
+ *   - note-level bookmarks and `w:customXml` → block markers riding the adjacent
+ *     block (`leadingBlockMarkers`/`trailingBlockMarkers`), the same carrier the
+ *     body uses, re-emitted in position by `wrapBlockMarkers`.
+ *
+ * So a note body now always serializes from the model: edits persist AND the
+ * bookmark / customXml elements survive. The tests below pin both halves.
  */
 
 import { describe, test, expect } from 'bun:test';
@@ -109,7 +113,7 @@ describe('note body block-level fidelity (#646 F3)', () => {
     expect(out).toContain('Just text.');
   });
 
-  test('a bookmark-only endnote still verbatim-gates (edit does not persist)', () => {
+  test('a bookmark-only endnote is modeled (not verbatim-gated) and the edit persists', () => {
     const xml =
       `${XML_DECL}<w:endnotes ${NS}>` +
       `<w:endnote w:id="4">` +
@@ -120,24 +124,142 @@ describe('note body block-level fidelity (#646 F3)', () => {
       `</w:endnotes>`;
     const note = parseEndnotes(xml).getEndnote(4)!;
 
-    // A note-level bookmark has no model carrier, so the note is frozen to its
-    // original bytes — this is the boundary the follow-up deliberately keeps.
-    expect(note.verbatimXml).toBeDefined();
-
-    // Edits to a verbatim-gated note are discarded (known F3 limitation): the
-    // bytes win, so the bookmark survives but the edit is lost.
+    // A note-level bookmark now has a carrier (block markers on the adjacent
+    // block), so the note is no longer frozen to its original bytes (#168).
+    expect(note.verbatimXml).toBeUndefined();
     const para = note.content.find((b) => b.type === 'paragraph') as Paragraph | undefined;
-    if (para) {
-      const run = para.content.find((it) => it.type === 'run');
-      const textItem =
-        run && run.type === 'run' ? run.content.find((c) => c.type === 'text') : undefined;
-      if (textItem) (textItem as { text: string }).text = 'Edited away.';
-    }
+    expect(para?.trailingBlockMarkers?.map((m) => m.type)).toEqual([
+      'bookmarkStart',
+      'bookmarkEnd',
+    ]);
+
+    // Edit the marked paragraph — the edit must now persist...
+    const run = para?.content.find((it) => it.type === 'run');
+    const textItem =
+      run && run.type === 'run' ? run.content.find((c) => c.type === 'text') : undefined;
+    expect(textItem).toBeDefined();
+    (textItem as { text: string }).text = 'Edited note.';
 
     const out = serializeEndnotes([note]);
-    expect(out).toContain('OnlyBookmark'); // bookmark preserved verbatim
-    expect(out).toContain('Bookmarked note.'); // original text re-emitted
-    expect(out).not.toContain('Edited away.'); // edit discarded by the gate
+    expect(out).toContain('Edited note.'); // edit survived (was discarded before #168)
+    expect(out).not.toContain('Bookmarked note.'); // the old text was replaced
+    // ...while the bookmark survives and stays after the paragraph it closed.
+    expect(out).toContain('<w:bookmarkStart w:id="20" w:name="OnlyBookmark"/>');
+    expect(out).toContain('<w:bookmarkEnd w:id="20"/>');
+    expect(out.indexOf('Edited note.')).toBeLessThan(out.indexOf('<w:bookmarkStart'));
+
+    // Still well-formed on reparse.
+    expect(parseEndnotes(out).getEndnote(4)).toBeDefined();
+  });
+
+  test('a customXml-wrapped endnote applies the wrapper from the model (no verbatim)', () => {
+    const xml =
+      `${XML_DECL}<w:endnotes ${NS}>` +
+      `<w:endnote w:id="5">` +
+      `<w:p><w:r><w:t>Before wrapper.</w:t></w:r></w:p>` +
+      `<w:customXml w:element="MyElement">` +
+      `<w:p><w:r><w:t>Wrapped text.</w:t></w:r></w:p>` +
+      `</w:customXml>` +
+      `<w:p><w:r><w:t>After wrapper.</w:t></w:r></w:p>` +
+      `</w:endnote>` +
+      `</w:endnotes>`;
+    const note = parseEndnotes(xml).getEndnote(5)!;
+
+    // The wrapper is carried as open/close block markers around the wrapped
+    // block, and its wrapped paragraph is a real model block.
+    expect(note.verbatimXml).toBeUndefined();
+    expect(note.content.map((b) => b.type)).toEqual(['paragraph', 'paragraph', 'paragraph']);
+    const wrapped = note.content[1] as Paragraph;
+    expect(wrapped.leadingBlockMarkers?.[0]).toEqual({
+      type: 'customXmlStart',
+      attributes: { 'w:element': 'MyElement' },
+    });
+    // The close tag rides the block that FOLLOWS the wrapped run as its leading
+    // marker, so it re-emits right before `After wrapper`'s `w:p`.
+    const after = note.content[2] as Paragraph;
+    expect(after.leadingBlockMarkers?.[0]).toEqual({ type: 'customXmlEnd' });
+
+    // Unedited round-trip reproduces the original nesting.
+    const out = serializeEndnotes([note]);
+    expect(out).toContain(
+      '<w:customXml w:element="MyElement"><w:p><w:r><w:t>Wrapped text.</w:t></w:r></w:p></w:customXml>'
+    );
+    expect(out.indexOf('Before wrapper.')).toBeLessThan(out.indexOf('<w:customXml'));
+    expect(out.indexOf('After wrapper.')).toBeGreaterThan(out.indexOf('</w:customXml>'));
+    expect(parseEndnotes(out).getEndnote(5)).toBeDefined();
+  });
+
+  test('editing a note with both a bookmark and a customXml wrapper keeps both (#168)', () => {
+    const xml = endnotesXmlWithUnmodeledBlocks();
+    const note = parseEndnotes(xml).getEndnote(1)!;
+    expect(note.verbatimXml).toBeUndefined();
+
+    // Edit the plain leading paragraph (the one the bookmark follows).
+    const para = note.content[0] as Paragraph;
+    const run = para.content.find((it) => it.type === 'run');
+    const textItem =
+      run && run.type === 'run' ? run.content.find((c) => c.type === 'text') : undefined;
+    expect(textItem).toBeDefined();
+    (textItem as { text: string }).text = 'Edited before.';
+
+    const out = serializeEndnotes([note]);
+    // The edit persisted...
+    expect(out).toContain('Edited before.');
+    expect(out).not.toContain('Plain text before.');
+    // ...and every exotic construct still came through the model.
+    expect(out).toContain('<w:bookmarkStart w:id="10" w:name="NoteBookmark"/>');
+    expect(out).toContain('<w:bookmarkEnd w:id="10"/>');
+    expect(out).toContain('<w:sdt');
+    expect(out).toContain('w:val="noteTag"');
+    expect(out).toContain('<w:customXml w:element="MyElement">');
+    expect(out).toContain('Inside customXml.');
+    expect(out).toContain('</w:customXml>');
+    // The constructs keep their original document order.
+    expect(out.indexOf('Edited before.')).toBeLessThan(out.indexOf('<w:bookmarkStart'));
+    expect(out.indexOf('Inside SDT.')).toBeLessThan(out.indexOf('<w:customXml'));
+    expect(parseEndnotes(out).getEndnote(1)).toBeDefined();
+  });
+
+  test('editing a footnote with a bookmark + customXml keeps both (#168)', () => {
+    const parsed = parseFootnotes(footnotesXmlWithUnmodeledBlocks());
+    const note = parsed.getFootnote(1)!;
+    expect(note.verbatimXml).toBeUndefined();
+
+    const wrapped = note.content.find(
+      (b): b is Paragraph =>
+        b.type === 'paragraph' &&
+        (b.leadingBlockMarkers ?? []).some((m) => m.type === 'customXmlStart')
+    );
+    expect(wrapped).toBeDefined();
+    const run = wrapped!.content.find((it) => it.type === 'run');
+    const textItem =
+      run && run.type === 'run' ? run.content.find((c) => c.type === 'text') : undefined;
+    expect(textItem).toBeDefined();
+    (textItem as { text: string }).text = 'Edited inside customXml.';
+
+    const out = serializeFootnotes([note]);
+    expect(out).toContain('Edited inside customXml.'); // edit persisted
+    expect(out).not.toContain('Inside customXml.');
+    expect(out).toContain('<w:customXml w:element="MyElement">'); // wrapper survived
+    expect(out).toContain('</w:customXml>');
+    expect(out).toContain('w:name="NoteBookmark"');
+    expect(parseFootnotes(out).getFootnote(1)).toBeDefined();
+  });
+
+  test('a caller-supplied verbatimXml is still honored (serializer escape hatch)', () => {
+    // The parser no longer sets `verbatimXml`, but the field remains on the
+    // model for a caller that needs the original bytes to win on save — the
+    // serializer must keep honoring it.
+    const verbatim = `<w:endnote w:id="9"><w:p><w:r><w:t>Original bytes.</w:t></w:r></w:p></w:endnote>`;
+    const note = {
+      type: 'endnote' as const,
+      id: 9,
+      noteType: 'normal' as const,
+      content: [{ type: 'paragraph' as const, content: [] }],
+      verbatimXml: verbatim,
+    };
+    const out = serializeEndnotes([note]);
+    expect(out).toContain(verbatim);
   });
 
   test('an sdt-only endnote is modeled (not verbatim-gated) and stays editable', () => {

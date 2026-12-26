@@ -121,11 +121,14 @@ function rebalanceBookmarkMarkers(doc: Document): void {
 
   const countBlock = (block: BlockContent): void => {
     const withMarkers = block as BlockWithMarkers;
-    for (const marker of withMarkers.leadingBlockMarkers ?? []) {
-      bump(marker.type === 'bookmarkStart' ? startCount : endCount, marker.id);
-    }
-    for (const marker of withMarkers.trailingBlockMarkers ?? []) {
-      bump(marker.type === 'bookmarkStart' ? startCount : endCount, marker.id);
+    // Only bookmark markers carry a bookmark id; `w:customXml` wrapper tags
+    // ride the same arrays and must not be counted (or trimmed).
+    for (const marker of [
+      ...(withMarkers.leadingBlockMarkers ?? []),
+      ...(withMarkers.trailingBlockMarkers ?? []),
+    ]) {
+      if (marker.type === 'bookmarkStart') bump(startCount, marker.id);
+      else if (marker.type === 'bookmarkEnd') bump(endCount, marker.id);
     }
     if (block.type === 'paragraph') {
       for (const item of block.content) {
@@ -177,7 +180,11 @@ function rebalanceBookmarkMarkers(doc: Document): void {
     const kept: NonNullable<BlockWithMarkers['leadingBlockMarkers']> = [];
     let changed = false;
     for (const marker of markers) {
-      const budget = marker.type === 'bookmarkEnd' ? (surplus.get(marker.id) ?? 0) : 0;
+      if (marker.type !== 'bookmarkEnd') {
+        kept.push(marker);
+        continue;
+      }
+      const budget = surplus.get(marker.id) ?? 0;
       if (budget > 0) {
         surplus.set(marker.id, budget - 1);
         changed = true;
