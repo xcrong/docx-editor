@@ -64,6 +64,7 @@ export interface DocxEditorProps {
     fonts?: ReadonlyArray<FontDefinition>;
     i18n?: Translations;
     initialZoom?: number;
+    loadingIndicator?: VNodeChild | (() => VNodeChild);
     mode?: EditorMode;
     onChange?: (document: Document_2) => void;
     onCommentAdd?: (comment: Comment_2) => void;

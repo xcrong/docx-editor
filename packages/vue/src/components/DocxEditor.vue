@@ -112,7 +112,10 @@
       {{ parseError }}
     </div>
 
-    <div v-if="!isReady && !parseError" class="docx-editor-vue__loading">Loading...</div>
+    <div v-if="!isReady && !parseError" class="docx-editor-vue__loading">
+      <LoadingIndicatorSlot v-if="loadingIndicator" :content="loadingIndicator" />
+      <template v-else>Loading...</template>
+    </div>
 
     <div ref="hiddenPmRef" class="docx-editor-vue__hidden-pm paged-editor__hidden-pm" />
 
@@ -446,6 +449,7 @@ import VerticalRuler from './ui/VerticalRuler.vue';
 import DocxEditorMenuBar from './DocxEditor/DocxEditorMenuBar.vue';
 import DocxEditorDialogs from './DocxEditor/DocxEditorDialogs.vue';
 import DocxEditorOverlays from './DocxEditor/DocxEditorOverlays.vue';
+import { LoadingIndicatorSlot } from './DocxEditor/loadingSlot';
 import HyperlinkPopup from './ui/HyperlinkPopup.vue';
 import type { TrackedChangeEntry } from './sidebar/sidebarUtils';
 import type { EditorMode, DocxEditorProps } from './DocxEditor/types';
@@ -509,6 +513,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   showZoomControl: true,
   initialZoom: 1,
   toolbarExtra: undefined,
+  loadingIndicator: undefined,
   className: '',
   style: undefined,
   showOutline: false,

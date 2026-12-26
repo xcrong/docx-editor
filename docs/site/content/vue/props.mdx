@@ -248,7 +248,27 @@ Like React, the built-in `File > Open` item and Cmd/Ctrl+O load a picked `.docx`
 />
 ```
 
-The React-only `placeholder` and `loadingIndicator` props have no Vue equivalent; there is no `#placeholder` slot.
+The React-only `placeholder` prop has no Vue equivalent; there is no `#placeholder` slot.
+
+### Loading indicator
+
+`:loading-indicator` replaces the default `Loading...` text shown while `document-buffer` is parsed. It accepts a render function (the same convention `renderLogo` / `toolbarExtra` use) or any `VNodeChild`:
+
+```vue
+<script setup lang="ts">
+import { h } from 'vue';
+import { DocxEditor } from '@xcrong/docx-editor-vue';
+</script>
+
+<template>
+  <DocxEditor
+    :document-buffer="buf"
+    :loading-indicator="() => h('div', { class: 'spinner' }, 'Loading document')"
+  />
+</template>
+```
+
+Matches React's `loadingIndicator`. The error state is unaffected: a parse failure still renders the error message.
 
 ### i18n
 
