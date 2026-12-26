@@ -2,9 +2,11 @@
   ImageContextMenu — Vue twin of `packages/react/src/components/ImageContextMenu.tsx`.
 
   Right-click menu shown on a rendered image. Mirrors the standard image
-  layout menu: the six wrap-mode options at the top, highlighted to indicate
-  the current wrap type. Selecting one dispatches the core
-  `setImageWrapType` PM command via the host.
+  layout menu: the five wrap-mode options at the top, highlighted to indicate
+  the current wrap type. Every row is an active menuitem — inline ↔ anchor is
+  wired through `resolveAnchorAttrs` and picking the current option is a no-op
+  upstream — so selecting one always dispatches the core `setImageWrapType` PM
+  command via the host.
 
   The Vue port keeps the click-to-pick path complete and matches the visual
   style of the React version. Keyboard navigation (arrow keys / Enter) is
@@ -70,8 +72,6 @@
         }"
         :data-wrap-type="option.choice"
         :data-current="option.choice === currentChoice ? 'true' : 'false'"
-        :data-disabled="!isLayoutOptionEnabled(option) ? 'true' : 'false'"
-        :disabled="!isLayoutOptionEnabled(option)"
         :title="t(`imageWrap.menuDesc.${option.i18nDescKey}`)"
         @mousedown.prevent
         @click="handleSelect(option)"
@@ -125,7 +125,6 @@ import { useTranslation } from '../i18n';
 import {
   IMAGE_LAYOUT_OPTIONS,
   deriveLayoutChoice,
-  isImageLayoutOptionEnabled,
   type ImageLayoutIconHint,
   type ImageLayoutOptionDef,
 } from '@xcrong/docx-editor-core/layout-painter';
@@ -215,13 +214,7 @@ const menuStyle = computed(() => {
   };
 });
 
-function isLayoutOptionEnabled(option: ImageLayoutOptionDef): boolean {
-  if (!props.state) return false;
-  return isImageLayoutOptionEnabled(option, props.state.currentWrapType);
-}
-
 function handleSelect(option: ImageLayoutOptionDef) {
-  if (!isLayoutOptionEnabled(option)) return;
   emit('select', option.choice as ImageLayoutTarget);
   emit('close');
 }
@@ -307,6 +300,7 @@ function handleKeyDown(e: KeyboardEvent) {
   font-size: 12px;
   color: var(--doc-text-muted);
 }
+/* Only text actions can be unavailable — layout rows are always active. */
 .image-ctx-menu__item:disabled {
   opacity: 0.4;
   cursor: not-allowed;
