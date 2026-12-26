@@ -1,8 +1,10 @@
 /**
  * Image commands — thin re-exports from the extension system.
  *
- * Wrap-type transitions for floating images. Inline↔anchor conversions are
- * structural and live in a follow-up; this surface only covers anchor↔anchor.
+ * Wrap-type transitions for images, including the structural inline ↔ anchor
+ * switch: promoting an inline glyph to an anchored float (and back) is the
+ * same `setImageWrapType` command, which rewrites the image attrs so the
+ * saver emits `<wp:anchor>` or `<wp:inline>` accordingly.
  */
 
 import type { Command, EditorState, Transaction } from 'prosemirror-state';
@@ -116,10 +118,17 @@ export function insertImageFromFile(
 }
 
 /**
- * Change a floating image's wrap layout. `pos` is the PM document position of
- * the image node; `target` is either an OOXML wrap type (square / tight /
- * topAndBottom / behind / inFront / inline) or a directional convenience
- * choice (`squareLeft` / `squareRight`).
+ * Change an image's wrap layout, converting between the two OOXML drawing
+ * structures when needed. `pos` is the PM document position of the image
+ * node; `target` is either an OOXML wrap type (square / tight / topAndBottom /
+ * behind / inFront / inline) or a directional convenience choice
+ * (`squareLeft` / `squareRight`).
+ *
+ * `inline` demotes an anchored image back into the paragraph flow (dropping
+ * anchor-only attrs so the saver emits `<wp:inline>`); any anchor target
+ * promotes an inline image to a positioned `<wp:anchor>` float. Content attrs
+ * (src, rId, alt, size, crop, outline, opacity, hyperlink, transform) are
+ * preserved in both directions.
  *
  * `opts.initialPositionEmu` is used when promoting an inline image to an
  * anchor — the caller measures the image's current rendered offset relative
