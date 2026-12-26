@@ -84,6 +84,7 @@ export interface DocxEditorProps {
     renderTitleBarRight?: () => VNodeChild;
     showFileOpen?: boolean;
     showHelpMenu?: boolean;
+    showMarginGuides?: boolean;
     showMenuBar?: boolean;
     showOutline?: boolean;
     showOutlineButton?: boolean;

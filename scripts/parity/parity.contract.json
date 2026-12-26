@@ -37,6 +37,7 @@
       "renderTitleBarRight",
       "showFileOpen",
       "showHelpMenu",
+      "showMarginGuides",
       "showOutline",
       "showOutlineButton",
       "showRuler",
@@ -64,8 +65,7 @@
       "pluginRenderedDomContext": "Plugin host hand-off. Vue plugin-api is a smaller surface.",
       "pluginSidebarItems": "Sidebar plugin items. Pairs with the Vue plugin-api gap.",
       "printOptions": "Print configuration. Vue uses onPrint without options object.",
-      "rulerUnit": "Ruler unit toggle (inch/cm). Vue uses inch only currently.",
-      "showMarginGuides": "Margin guide overlay. Pairs with marginGuideColor \u2014 both deferred together."
+      "rulerUnit": "Ruler unit toggle (inch/cm). Vue uses inch only currently."
     },
     "vueExclusive": {
       "showMenuBar": "Vue adapter ships a Google-Docs-style menu bar above the toolbar. React uses a single toolbar with no menu-bar concept."

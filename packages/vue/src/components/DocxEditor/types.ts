@@ -46,6 +46,12 @@ export interface DocxEditorProps {
   showMenuBar?: boolean;
   /** Whether to show page rulers. */
   showRuler?: boolean;
+  /**
+   * Whether to show page margin guides/boundaries (default: false).
+   * Declared for surface parity with React — neither adapter renders margin
+   * guides yet, so this is currently a no-op.
+   */
+  showMarginGuides?: boolean;
   /** Document name shown in the title bar. */
   documentName?: string;
   /** Whether the editor is read-only. */
