@@ -1,28 +1,51 @@
 /**
- * Block-level bookmark marker serialization.
+ * Block-level marker serialization.
  *
- * `w:bookmarkStart`/`w:bookmarkEnd` markers can sit as direct children of a
- * block container (`w:body`/`w:tc`/`w:sdtContent`) between paragraphs/tables/
- * SDTs (e.g. `</w:p><w:bookmarkEnd/><w:p>`). The block content model has no
- * slot for them, so the parser rides them on the adjacent block via
- * `leadingBlockMarkers` / `trailingBlockMarkers` (see `BlockMarkerCollector`).
- * This wrapper re-emits them in their original position around the block's XML.
+ * `w:bookmarkStart`/`w:bookmarkEnd` markers and `w:customXml` wrapper tags can
+ * sit as direct children of a block container (`w:body`/`w:tc`/`w:sdtContent`/
+ * `w:footnote`) between paragraphs/tables/SDTs (e.g.
+ * `</w:p><w:bookmarkEnd/><w:p>`). The block content model has no slot for them,
+ * so the parser rides them on the adjacent block via `leadingBlockMarkers` /
+ * `trailingBlockMarkers` (see `BlockMarkerCollector`). This wrapper re-emits
+ * them in their original position around the block's XML.
  */
 
-import type { BookmarkStart, BookmarkEnd } from '../../types/document';
+import type { BlockMarker, CustomXmlStart } from '../../types/document';
 import { serializeBookmarkStart, serializeBookmarkEnd } from './paragraphSerializer/content';
+import { escapeXml } from './xmlUtils';
 
-/** A block that may carry orphaned block-level bookmark markers. */
+/** A block that may carry orphaned block-level markers. */
 interface BlockWithMarkers {
-  leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
-  trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+  leadingBlockMarkers?: BlockMarker[];
+  trailingBlockMarkers?: BlockMarker[];
 }
 
-/** Serialize a single block-level bookmark marker. */
-function serializeBlockMarker(marker: BookmarkStart | BookmarkEnd): string {
-  return marker.type === 'bookmarkStart'
-    ? serializeBookmarkStart(marker)
-    : serializeBookmarkEnd(marker);
+/** Serialize a single block-level marker. */
+function serializeBlockMarker(marker: BlockMarker): string {
+  switch (marker.type) {
+    case 'bookmarkStart':
+      return serializeBookmarkStart(marker);
+    case 'bookmarkEnd':
+      return serializeBookmarkEnd(marker);
+    case 'customXmlStart':
+      return serializeCustomXmlStart(marker);
+    case 'customXmlEnd':
+      return '</w:customXml>';
+  }
+}
+
+/**
+ * Serialize a `w:customXml` open tag, re-emitting its attributes so the wrapper
+ * round-trips. Values are escaped and names are checked against the XML name
+ * grammar: both come from an attacker-controlled part, so neither may be
+ * interpolated verbatim.
+ */
+function serializeCustomXmlStart(marker: CustomXmlStart): string {
+  const attrs = Object.entries(marker.attributes ?? {})
+    .filter(([name]) => /^[A-Za-z_][\w.:-]*$/.test(name))
+    .map(([name, value]) => ` ${name}="${escapeXml(value)}"`)
+    .join('');
+  return `<w:customXml${attrs}>`;
 }
 
 /**

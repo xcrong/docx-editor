@@ -295,3 +295,48 @@ describe('block-level bookmark markers (round-trip)', () => {
     }
   });
 });
+
+/**
+ * Block-level `w:customXml` shares the block-marker carrier with bookmarks
+ * (issue #168): the wrapper has no model node, so `parseBlockContent` descends
+ * into it — its blocks are modeled — and rides the open/close tags on the
+ * adjacent blocks. Before, the wrapper AND everything inside it were dropped.
+ */
+describe('block-level w:customXml wrapper (round-trip)', () => {
+  test('a customXml wrapper around a paragraph round-trips in position', () => {
+    const out = bodyRoundtrip(`
+      <w:p><w:r><w:t>before</w:t></w:r></w:p>
+      <w:customXml w:element="BodyEl">
+        <w:p><w:r><w:t>wrapped</w:t></w:r></w:p>
+      </w:customXml>
+      <w:p><w:r><w:t>after</w:t></w:r></w:p>
+    `);
+
+    // The wrapped paragraph is now modeled, not dropped.
+    expect(out).toContain('wrapped');
+    expect(out).toMatch(
+      /<w:customXml w:element="BodyEl"><w:p><w:r><w:t>wrapped<\/w:t><\/w:r><\/w:p><\/w:customXml>/
+    );
+    expect(out.indexOf('before')).toBeLessThan(out.indexOf('<w:customXml'));
+    expect(out.indexOf('after')).toBeGreaterThan(out.indexOf('</w:customXml>'));
+  });
+
+  test('nested customXml wrappers keep their nesting order', () => {
+    const out = bodyRoundtrip(`
+      <w:customXml w:element="Outer">
+        <w:customXml w:element="Inner">
+          <w:p><w:r><w:t>deep</w:t></w:r></w:p>
+        </w:customXml>
+      </w:customXml>
+      <w:p><w:r><w:t>tail</w:t></w:r></w:p>
+    `);
+
+    expect(out).toContain('deep');
+    expect(out.indexOf('<w:customXml w:element="Outer">')).toBeLessThan(
+      out.indexOf('<w:customXml w:element="Inner">')
+    );
+    expect(out.indexOf('<w:customXml w:element="Inner">')).toBeLessThan(out.indexOf('deep'));
+    // Inner closes before outer, and both close before the trailing paragraph.
+    expect(out.lastIndexOf('</w:customXml>')).toBeLessThan(out.indexOf('tail'));
+  });
+});

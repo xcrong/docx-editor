@@ -24,19 +24,20 @@ import type {
 } from '../../types/document';
 import type { RevisionInfo } from '../../types/content/trackedChange';
 import type { FloatingTableProperties, TableLook } from '../../types';
-import type { BookmarkStart, BookmarkEnd } from '../../types/content/link';
+import type { BlockMarker } from '../../types/content/link';
 import type { WrapType } from '../../docx/wrapTypes';
 
 /**
- * Block-level bookmark markers (`w:bookmarkStart`/`w:bookmarkEnd`) that sit
- * between block siblings in the parent container. The block content model
- * carries only paragraphs/tables/SDTs, so these markers ride as opaque attrs
- * on the adjacent block to survive the toProseDoc → fromProseDoc round trip
- * (the serializer re-emits them via `wrapBlockMarkers`). They are invisible
- * anchors — no `toDOM`/`parseDOM` rendering. Distinct from the inline
- * `bookmarks` attr, which carries bookmarks that wrap a paragraph's runs.
+ * Block-level markers (`w:bookmarkStart`/`w:bookmarkEnd`, plus `w:customXml`
+ * wrapper open/close tags) that sit between block siblings in the parent
+ * container. The block content model carries only paragraphs/tables/SDTs, so
+ * these markers ride as opaque attrs on the adjacent block to survive the
+ * toProseDoc → fromProseDoc round trip (the serializer re-emits them via
+ * `wrapBlockMarkers`). They are invisible anchors — no `toDOM`/`parseDOM`
+ * rendering. Distinct from the inline `bookmarks` attr, which carries
+ * bookmarks that wrap a paragraph's runs.
  */
-export type BlockBookmarkMarkers = (BookmarkStart | BookmarkEnd)[];
+export type BlockBookmarkMarkers = BlockMarker[];
 
 /**
  * Paragraph node attributes - maps to ParagraphFormatting

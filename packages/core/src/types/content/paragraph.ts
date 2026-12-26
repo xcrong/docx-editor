@@ -8,7 +8,14 @@
 import type { ParagraphFormatting } from '../formatting';
 import type { ListRendering } from '../lists';
 import type { Run } from './run';
-import type { Hyperlink, BookmarkStart, BookmarkEnd, SimpleField, ComplexField } from './link';
+import type {
+  Hyperlink,
+  BookmarkStart,
+  BookmarkEnd,
+  BlockMarker,
+  SimpleField,
+  ComplexField,
+} from './link';
 import type { InlineSdt } from './sdt';
 import type { CommentRangeStart, CommentRangeEnd } from './comment';
 import type {
@@ -99,20 +106,21 @@ export interface Paragraph {
   /** Paragraph content */
   content: ParagraphContent[];
   /**
-   * Block-level bookmark markers that sit as direct children of the parent
+   * Block-level markers that sit as direct children of the parent
    * block container (`w:body`/`w:tc`/`w:sdtContent`) immediately BEFORE this
    * paragraph's `w:p`, i.e. `<w:bookmarkStart/><w:p>`. OOXML allows
-   * `w:bookmarkStart`/`w:bookmarkEnd` between paragraphs; the block content
-   * model only carries paragraphs/tables/SDTs, so these markers ride on the
-   * adjacent block to survive the round trip. Side (leading vs trailing) is
-   * chosen from the marker's position so start/end nesting is preserved.
+   * `w:bookmarkStart`/`w:bookmarkEnd` and `w:customXml` open/close tags between
+   * paragraphs; the block content model only carries paragraphs/tables/SDTs,
+   * so these markers ride on the adjacent block to survive the round trip. Side
+   * (leading vs trailing) is chosen from the marker's position so start/end
+   * nesting is preserved.
    */
-  leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+  leadingBlockMarkers?: BlockMarker[];
   /**
-   * Block-level bookmark markers that sit immediately AFTER this paragraph's
+   * Block-level markers that sit immediately AFTER this paragraph's
    * `w:p` (e.g. `<w:p></w:p><w:bookmarkEnd/>`). See {@link leadingBlockMarkers}.
    */
-  trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+  trailingBlockMarkers?: BlockMarker[];
   /** Computed list rendering (if this is a list item) */
   listRendering?: ListRendering;
   /** Word's cached layout says this paragraph started on a new rendered page. */

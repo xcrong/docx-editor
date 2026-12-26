@@ -1170,7 +1170,7 @@ export interface PanelConfig {
 export interface Paragraph {
     content: ParagraphContent[];
     formatting?: ParagraphFormatting;
-    leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    leadingBlockMarkers?: BlockMarker[];
     listRendering?: ListRendering;
     paraId?: string;
     paraRPrChange?: ParagraphMarkPropertyChange[];
@@ -1180,7 +1180,7 @@ export interface Paragraph {
     renderedPageBreakBefore?: boolean;
     sectionProperties?: SectionProperties;
     textId?: string;
-    trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    trailingBlockMarkers?: BlockMarker[];
     // (undocumented)
     type: 'paragraph';
 }
@@ -1746,10 +1746,10 @@ export interface Table {
     columnWidths?: number[];
     formatting?: TableFormatting;
     gridChange?: TableGridChange;
-    leadingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    leadingBlockMarkers?: BlockMarker[];
     propertyChanges?: TablePropertyChange[];
     rows: TableRow[];
-    trailingBlockMarkers?: (BookmarkStart | BookmarkEnd)[];
+    trailingBlockMarkers?: BlockMarker[];
     // (undocumented)
     type: 'table';
 }

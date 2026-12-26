@@ -25,10 +25,18 @@ import type {
   MediaFile,
   BlockContent,
   BlockSdt,
+  CustomXmlStart,
 } from '../types/document';
 import type { StyleMap } from './styleParser';
 import type { NumberingMap } from './numberingParser';
-import { findChild, findDeep, getChildElements, getLocalName, type XmlElement } from './xmlParser';
+import {
+  findChild,
+  findDeep,
+  getAttributes,
+  getChildElements,
+  getLocalName,
+  type XmlElement,
+} from './xmlParser';
 import { parseSdtProperties } from './sdtProperties';
 import { parseParagraph } from './paragraphParser';
 import { parseTable } from './tableParser';
@@ -351,11 +359,13 @@ export const MAX_BLOCK_CONTENT_ITEMS = 20000;
 export const MAX_SDT_NESTING_DEPTH = 32;
 
 /**
- * Parse block-level content from a container element (w:body, w:hdr, w:ftr, or
- * w:sdtContent).
+ * Parse block-level content from a container element (w:body, w:hdr, w:ftr,
+ * w:sdtContent, or w:footnote/w:endnote).
  *
  * Handles paragraphs (with text-box enrichment + bullet-glyph resolution),
- * tables, and structured document tags (recursively flattened). Section
+ * tables, and structured document tags (recursively flattened). `w:customXml`
+ * wrappers are descended into — their blocks are modeled, and the open/close
+ * tags ride the adjacent block as block markers for round-trip. Section
  * properties (w:sectPr) are skipped here — the body builds sections in a
  * separate pass.
  *
@@ -377,73 +387,105 @@ export function parseBlockContent(
   numbering: NumberingMap | null,
   rels: RelationshipMap | null,
   media: Map<string, MediaFile> | null,
-  options?: { inHeaderFooter?: boolean; sdtDepth?: number; tableDepth?: number }
+  options?: {
+    inHeaderFooter?: boolean;
+    sdtDepth?: number;
+    tableDepth?: number;
+    customXmlDepth?: number;
+  }
 ): BlockContent[] {
   const content: BlockContent[] = [];
-  const children = getChildElements(parent);
-  // Capture block-level bookmark markers that sit directly between block
-  // elements (e.g. `</w:p><w:bookmarkEnd/><w:p>`). They have no slot in the
-  // block content model, so ride them on the adjacent block by position.
+  // Capture block-level markers that sit directly between block elements
+  // (e.g. `</w:p><w:bookmarkEnd/><w:p>`, or a `w:customXml` wrapper's open/close
+  // tags). They have no slot in the block content model, so ride them on the
+  // adjacent block by position.
   const markers = new BlockMarkerCollector();
-  const sdtDepth = options?.sdtDepth ?? 0;
 
-  for (const child of children) {
-    // Element-count guard: truncate absurd containers instead of crashing.
-    if (content.length >= MAX_BLOCK_CONTENT_ITEMS) {
-      console.warn(
-        `[parseBlockContent] truncated at ${MAX_BLOCK_CONTENT_ITEMS} blocks (file may be malicious)`
-      );
-      break;
-    }
-    const name = child.name ?? '';
-
-    // Block-level bookmark marker (w:bookmarkStart / w:bookmarkEnd) sitting
-    // between paragraphs/tables/SDTs.
-    const marker = parseBlockMarker(child);
-    if (marker) {
-      markers.addMarker(marker);
-      continue;
-    }
-
-    // Paragraph (w:p)
-    if (name === 'w:p' || name.endsWith(':p')) {
-      const paragraph = parseParagraph(child, styles, theme, numbering, rels, media, options);
-      // Enrich with text box content (parsed in a second pass to avoid circular deps)
-      enrichParagraphTextBoxes(paragraph, child, styles, theme, numbering, rels, media);
-      // Convert bullet glyphs (Symbol font → Unicode). Numbered marker
-      // resolution happens later in toFlowBlocks where body, table, and
-      // text-box paragraphs share one counter map.
-      resolveBulletMarker(paragraph);
-      content.push(paragraph);
-      markers.onBlockPushed(paragraph);
-    }
-    // Table (w:tbl)
-    else if (name === 'w:tbl' || name.endsWith(':tbl')) {
-      const table = parseTable(child, styles, theme, numbering, rels, media, options);
-      content.push(table);
-      markers.onBlockPushed(table);
-    }
-    // Structured Document Tag (w:sdt) — preserve as a BlockSdt wrapper so the
-    // content control, its properties, and identity survive the round trip.
-    else if (name === 'w:sdt' || name.endsWith(':sdt')) {
-      // Recursion-depth guard: flatten absurdly nested SDTs instead of
-      // stack-overflowing. The content is preserved as far as the cap allows.
-      if (sdtDepth >= MAX_SDT_NESTING_DEPTH) {
+  // Walk one container into `content`, sharing this container's marker stream.
+  // A `w:customXml` wrapper recurses through the SAME walker (not a fresh
+  // `parseBlockContent` call) precisely so the open tag buffers as a pending
+  // marker that lands on the first wrapped block and the close tag lands on the
+  // first block after the wrapper — reproducing the original nesting.
+  const walk = (container: XmlElement, sdtDepth: number, customXmlDepth: number): void => {
+    for (const child of getChildElements(container)) {
+      // Element-count guard: truncate absurd containers instead of crashing.
+      if (content.length >= MAX_BLOCK_CONTENT_ITEMS) {
         console.warn(
-          `[parseBlockContent] dropped nested w:sdt beyond depth ${MAX_SDT_NESTING_DEPTH}`
+          `[parseBlockContent] truncated at ${MAX_BLOCK_CONTENT_ITEMS} blocks (file may be malicious)`
         );
+        break;
+      }
+      const name = child.name ?? '';
+
+      // Block-level bookmark marker (w:bookmarkStart / w:bookmarkEnd) sitting
+      // between paragraphs/tables/SDTs.
+      const marker = parseBlockMarker(child);
+      if (marker) {
+        markers.addMarker(marker);
         continue;
       }
-      const sdt = parseBlockSdt(child, styles, theme, numbering, rels, media, {
-        ...options,
-        sdtDepth: sdtDepth + 1,
-      });
-      content.push(sdt);
-      markers.onBlockPushed(sdt);
+
+      // Paragraph (w:p)
+      if (name === 'w:p' || name.endsWith(':p')) {
+        const paragraph = parseParagraph(child, styles, theme, numbering, rels, media, options);
+        // Enrich with text box content (parsed in a second pass to avoid circular deps)
+        enrichParagraphTextBoxes(paragraph, child, styles, theme, numbering, rels, media);
+        // Convert bullet glyphs (Symbol font → Unicode). Numbered marker
+        // resolution happens later in toFlowBlocks where body, table, and
+        // text-box paragraphs share one counter map.
+        resolveBulletMarker(paragraph);
+        content.push(paragraph);
+        markers.onBlockPushed(paragraph);
+      }
+      // Table (w:tbl)
+      else if (name === 'w:tbl' || name.endsWith(':tbl')) {
+        const table = parseTable(child, styles, theme, numbering, rels, media, options);
+        content.push(table);
+        markers.onBlockPushed(table);
+      }
+      // Structured Document Tag (w:sdt) — preserve as a BlockSdt wrapper so the
+      // content control, its properties, and identity survive the round trip.
+      else if (name === 'w:sdt' || name.endsWith(':sdt')) {
+        // Recursion-depth guard: flatten absurdly nested SDTs instead of
+        // stack-overflowing. The content is preserved as far as the cap allows.
+        if (sdtDepth >= MAX_SDT_NESTING_DEPTH) {
+          console.warn(
+            `[parseBlockContent] dropped nested w:sdt beyond depth ${MAX_SDT_NESTING_DEPTH}`
+          );
+          continue;
+        }
+        const sdt = parseBlockSdt(child, styles, theme, numbering, rels, media, {
+          ...options,
+          sdtDepth: sdtDepth + 1,
+        });
+        content.push(sdt);
+        markers.onBlockPushed(sdt);
+      }
+      // Custom XML wrapper (w:customXml) — Word binds block content to custom
+      // XML data by wrapping it in this element. The model has no wrapper node,
+      // so descend (the wrapped blocks are modeled normally and stay editable)
+      // and carry the open/close tags as block markers, which re-emit in
+      // position around the wrapped blocks instead of dropping the wrapper —
+      // and its content — on save.
+      else if (name === 'w:customXml' || name.endsWith(':customXml')) {
+        // Recursion-depth guard: a DOCX is attacker-controlled and could nest
+        // wrappers arbitrarily. Same cap as SDT nesting.
+        if (customXmlDepth >= MAX_SDT_NESTING_DEPTH) {
+          console.warn(
+            `[parseBlockContent] dropped nested w:customXml beyond depth ${MAX_SDT_NESTING_DEPTH}`
+          );
+          continue;
+        }
+        markers.addMarker(createCustomXmlStartMarker(child));
+        walk(child, sdtDepth, customXmlDepth + 1);
+        markers.addMarker({ type: 'customXmlEnd' });
+      }
+      // Section properties (w:sectPr) - handled separately at body level
+      // Skip here as we handle it after content parsing
     }
-    // Section properties (w:sectPr) - handled separately at body level
-    // Skip here as we handle it after content parsing
-  }
+  };
+
+  walk(parent, options?.sdtDepth ?? 0, options?.customXmlDepth ?? 0);
 
   // A container whose ONLY children are block-level bookmark markers (no
   // paragraph/table/SDT) has no block for them to ride on, so finalize() would
@@ -462,6 +504,17 @@ export function parseBlockContent(
 }
 
 /**
+ * Build the block marker for a `w:customXml` open tag, keeping its attributes
+ * (`w:element`, `w:uri`, …) so the wrapper round-trips.
+ */
+function createCustomXmlStartMarker(element: XmlElement): CustomXmlStart {
+  const attributes = getAttributes(element);
+  return Object.keys(attributes).length > 0
+    ? { type: 'customXmlStart', attributes }
+    : { type: 'customXmlStart' };
+}
+
+/**
  * Parse a block-level Structured Document Tag (`w:sdt`) into a {@link BlockSdt}.
  *
  * Captures the `w:sdtPr`/`w:sdtEndPr` properties (verbatim for round-trip) and
@@ -475,7 +528,12 @@ function parseBlockSdt(
   numbering: NumberingMap | null,
   rels: RelationshipMap | null,
   media: Map<string, MediaFile> | null,
-  options?: { inHeaderFooter?: boolean; sdtDepth?: number; tableDepth?: number }
+  options?: {
+    inHeaderFooter?: boolean;
+    sdtDepth?: number;
+    tableDepth?: number;
+    customXmlDepth?: number;
+  }
 ): BlockSdt {
   const sdtPr = findChild(sdt, 'w', 'sdtPr');
   const sdtEndPr = findChild(sdt, 'w', 'sdtEndPr');
