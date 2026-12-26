@@ -189,16 +189,17 @@
               :pages-container="pagesRef"
               :zoom="zoom"
               :page-width-px="pageWidthPx"
-              :sidebar-open="showSidebar"
+              :sidebar-open="sidebarOpen"
               :resolved-comment-ids="resolvedCommentIds"
               :engine-anchor-positions="engineAnchorPositions"
               @marker-click="handleMarkerClick"
             />
 
             <UnifiedSidebar
-              :is-open="showSidebar"
+              :is-open="sidebarOpen"
               :comments="comments"
               :tracked-changes="trackedChanges"
+              :plugin-sidebar-items="pluginSidebarItems"
               :engine-anchor-positions="engineAnchorPositions"
               :add-comment-y-position="addCommentYPosition"
               :show-resolved="true"
@@ -336,7 +337,7 @@
 
           <SidebarChromeOverlay
             :overlay-mode="sidebarOverlayMode"
-            :is-open="showSidebar"
+            :is-open="sidebarOpen"
             :item-ids="sidebarItemIds"
             :active-item-id="activeSidebarItem"
             :pages-container="pagesRef"
@@ -506,6 +507,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   theme: null,
   colorMode: 'light',
   externalPlugins: () => [],
+  pluginSidebarItems: () => [],
   showZoomControl: true,
   initialZoom: 1,
   toolbarExtra: undefined,
@@ -567,6 +569,12 @@ const showKeyboardShortcuts = ref(false);
 const showSidebar = useControllableBoolean(
   () => props.commentsSidebarOpen,
   (open) => emit('comments-sidebar-open-change', open)
+);
+// The rail is open when the comments sidebar is open OR a plugin contributes
+// items — React's `sidebarOpen` is `allSidebarItems.length > 0`
+// (DocxEditor.tsx:1508), so plugin-only rails still shift/reserve space.
+const sidebarOpen = computed(
+  () => showSidebar.value || (props.pluginSidebarItems?.length ?? 0) > 0
 );
 const isAddingComment = ref(false);
 const activeSidebarItem = ref<string | null>(null);
@@ -803,7 +811,7 @@ onMounted(() => {
 
 // Sidebar-aware layout (shift/ruler/min-width; overlay keeps page centered).
 const { minLayoutWidth, pagesContainerStyle, rulerRowStyle, pageWidthPx } = useSidebarLayout({
-  showSidebar,
+  showSidebar: sidebarOpen,
   sidebarOverlayMode: () => sidebarOverlayMode.value,
   showOutline,
   showOutlineButton: () => props.showOutlineButton,

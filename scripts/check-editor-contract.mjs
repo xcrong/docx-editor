@@ -33,7 +33,6 @@ const REACT_PROPS_NOT_YET_IN_VUE = new Set([
   'comments',
   'onRenderedDomContextReady',
   'pluginOverlays',
-  'pluginSidebarItems',
   'pluginRenderedDomContext',
   'agentPanel',
 ]);

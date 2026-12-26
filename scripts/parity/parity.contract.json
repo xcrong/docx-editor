@@ -32,6 +32,7 @@
       "onOpen",
       "onPrint",
       "onSelectionChange",
+      "pluginSidebarItems",
       "readOnly",
       "renderLogo",
       "renderTitleBarRight",
@@ -62,7 +63,6 @@
       "placeholder": "Empty-state slot. Vue uses default slot pattern.",
       "pluginOverlays": "Plugin overlay slot. Pairs with pluginRenderedDomContext.",
       "pluginRenderedDomContext": "Plugin host hand-off. Vue plugin-api is a smaller surface.",
-      "pluginSidebarItems": "Sidebar plugin items. Pairs with the Vue plugin-api gap.",
       "printOptions": "Print configuration. Vue uses onPrint without options object.",
       "rulerUnit": "Ruler unit toggle (inch/cm). Vue uses inch only currently.",
       "showMarginGuides": "Margin guide overlay. Pairs with marginGuideColor \u2014 both deferred together."

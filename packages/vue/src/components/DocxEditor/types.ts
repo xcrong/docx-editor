@@ -22,6 +22,7 @@ import type { EditorRefLike } from '@xcrong/docx-editor-agents/bridge';
 import type { PMContentControl } from '@xcrong/docx-editor-core/prosemirror';
 import type { ContentControlFilter, ContentControlValue } from '@xcrong/docx-editor-core/agent';
 import type { Translations } from '@xcrong/docx-editor-i18n';
+import type { VueSidebarItem } from '../../plugin-api/types';
 
 export type EditorMode = 'editing' | 'suggesting' | 'viewing';
 
@@ -68,6 +69,12 @@ export interface DocxEditorProps {
   colorMode?: 'light' | 'dark' | 'system';
   /** External ProseMirror plugins supplied by the host app. */
   externalPlugins?: Plugin[];
+  /**
+   * Sidebar items contributed by plugins, rendered alongside the comment and
+   * tracked-change cards through the same collision pass. Mirrors React's
+   * `pluginSidebarItems`.
+   */
+  pluginSidebarItems?: VueSidebarItem[];
   /** Whether to show the zoom controls in the toolbar. */
   showZoomControl?: boolean;
   /** Initial zoom level. */

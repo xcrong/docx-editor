@@ -25,10 +25,12 @@ import { Plugin as Plugin_2 } from 'prosemirror-state';
 import { PMContentControl } from '@xcrong/docx-editor-core/prosemirror';
 import { ScrollToParaIdOptions } from '@xcrong/docx-editor-core/utils';
 import { SelectionState } from '@xcrong/docx-editor-core/prosemirror';
+import { SidebarItem } from '@xcrong/docx-editor-core/plugin-api';
 import { StyleValue } from 'vue';
 import { TFunction } from '@xcrong/docx-editor-i18n';
 import { Theme } from '@xcrong/docx-editor-core/types/document';
 import { Translations } from '@xcrong/docx-editor-i18n';
+import { VNode } from 'vue';
 import { VNodeChild } from 'vue';
 
 export { createDocumentWithText }
@@ -79,6 +81,7 @@ export interface DocxEditorProps {
     onOpen?: (file: File) => void | Promise<void>;
     onPrint?: () => void;
     onSelectionChange?: (state: SelectionState | null) => void;
+    pluginSidebarItems?: VueSidebarItem[];
     readOnly?: boolean;
     renderLogo?: () => VNodeChild;
     renderTitleBarRight?: () => VNodeChild;
