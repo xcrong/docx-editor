@@ -7,7 +7,6 @@
 
 import type {
   Document,
-  DocumentBody,
   Paragraph,
   Run,
   TextContent,
@@ -96,47 +95,11 @@ export function validateRange(range: { start: EditorPosition; end: EditorPositio
 }
 
 /**
- * Get the block index for a paragraph index
+ * Paragraph addressing helpers live in `../text-utils` as the single source —
+ * the executor and the exported agent API must agree on the same top-level-only
+ * paragraph index space, so they are re-exported here rather than reimplemented.
  */
-export function getBlockIndexForParagraph(body: DocumentBody, paragraphIndex: number): number {
-  let currentParagraphIndex = 0;
-  for (let i = 0; i < body.content.length; i++) {
-    if (body.content[i].type === 'paragraph') {
-      if (currentParagraphIndex === paragraphIndex) {
-        return i;
-      }
-      currentParagraphIndex++;
-    }
-  }
-  return -1;
-}
-
-/**
- * Get plain text from a paragraph
- */
-export function getParagraphText(paragraph: Paragraph): string {
-  let text = '';
-  for (const item of paragraph.content) {
-    if (item.type === 'run') {
-      for (const content of item.content) {
-        if (content.type === 'text') {
-          text += content.text;
-        }
-      }
-    } else if (item.type === 'hyperlink') {
-      for (const child of item.children) {
-        if (child.type === 'run') {
-          for (const content of child.content) {
-            if (content.type === 'text') {
-              text += content.text;
-            }
-          }
-        }
-      }
-    }
-  }
-  return text;
-}
+export { getBlockIndexForParagraph, getParagraphText } from '../text-utils';
 
 /**
  * Create a new run with text
