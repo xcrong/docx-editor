@@ -150,6 +150,48 @@ export interface MoveToRangeEnd {
 }
 
 /**
+ * Which tracked-change kind a custom XML range pair records — the four
+ * variants Word writes for a custom XML element that was inserted, deleted,
+ * moved away from, or moved to.
+ */
+export type CustomXmlRangeKind = 'Ins' | 'Del' | 'MoveFrom' | 'MoveTo';
+
+/**
+ * Custom XML range start marker (`w:customXmlInsRangeStart` and its
+ * `Del`/`MoveFrom`/`MoveTo` variants — `CT_TrackChange`, wml.xsd:994-1001):
+ * `w:id`, `w:author` (required), `w:date` (optional), and no `w:name`/`w:match`
+ * — those belong to `CT_MoveBookmark`, not here. It brackets a span of custom
+ * XML markup whose change Word tracked, the range-width counterpart of the
+ * `w:ins`/`w:del` wrappers. `type` is the OOXML element local name, so the
+ * marker's identity survives verbatim.
+ *
+ * Tier-3 fidelity (`tracked-structural-changes` design): preserved opaquely —
+ * parsed, carried through the editor, and re-emitted on save so third-party
+ * tracking is not stripped. Never authored, never accepted/rejected, and not
+ * surfaced in the review sidebar.
+ */
+export interface CustomXmlRangeStart {
+  type: `customXml${CustomXmlRangeKind}RangeStart`;
+  /** `w:id` — shared with the matching end marker. */
+  id: number;
+  /** `w:author` — required by `CT_TrackChange`. */
+  author: string;
+  /** `w:date` — optional in the schema. */
+  date?: string;
+}
+
+/**
+ * Custom XML range end marker (`w:customXmlInsRangeEnd` and its variants —
+ * `CT_Markup`, wml.xsd:995-1001). Pairs with its start marker by `w:id`; it
+ * carries no author/date of its own.
+ */
+export interface CustomXmlRangeEnd {
+  type: `customXml${CustomXmlRangeKind}RangeEnd`;
+  /** `w:id` — matches the paired start marker. */
+  id: number;
+}
+
+/**
  * Run-level tracked wrappers represented in WordprocessingML.
  */
 export type TrackedRunChange = Insertion | Deletion | MoveFrom | MoveTo;

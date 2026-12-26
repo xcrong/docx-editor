@@ -110,6 +110,25 @@ export interface CustomXmlEnd {
 }
 
 // @public
+export interface CustomXmlRangeEnd {
+    id: number;
+    // (undocumented)
+    type: `customXml${CustomXmlRangeKind}RangeEnd`;
+}
+
+// @public
+export type CustomXmlRangeKind = 'Ins' | 'Del' | 'MoveFrom' | 'MoveTo';
+
+// @public
+export interface CustomXmlRangeStart {
+    author: string;
+    date?: string;
+    id: number;
+    // (undocumented)
+    type: `customXml${CustomXmlRangeKind}RangeStart`;
+}
+
+// @public
 export interface CustomXmlStart {
     attributes?: Record<string, string>;
     // (undocumented)
@@ -483,7 +502,7 @@ export interface Paragraph {
 }
 
 // @public
-export type ParagraphContent = Run | Hyperlink | BookmarkStart | BookmarkEnd | SimpleField | ComplexField | InlineSdt | CommentRangeStart | CommentRangeEnd | Insertion | Deletion | MoveFrom | MoveTo | MoveFromRangeStart | MoveFromRangeEnd | MoveToRangeStart | MoveToRangeEnd | MathEquation;
+export type ParagraphContent = Run | Hyperlink | BookmarkStart | BookmarkEnd | SimpleField | ComplexField | InlineSdt | CommentRangeStart | CommentRangeEnd | Insertion | Deletion | MoveFrom | MoveTo | MoveFromRangeStart | MoveFromRangeEnd | MoveToRangeStart | MoveToRangeEnd | CustomXmlRangeStart | CustomXmlRangeEnd | MathEquation;
 
 // @public
 export interface ParagraphMarkPropertyChange {

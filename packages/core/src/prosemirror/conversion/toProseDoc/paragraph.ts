@@ -31,6 +31,7 @@ import { resolveTextFormatting } from './marks';
 import { convertRun, convertHyperlink, convertField, convertMathEquation } from './runs';
 import { sdtPropsToAttrs } from '../sdtAttrs';
 import { collectMoveRangeMarkers } from '../moveRangeAnchors';
+import { collectCustomXmlRangeMarkers } from '../customXmlRangeAnchors';
 
 /**
  * Convert a Paragraph to a ProseMirror paragraph node
@@ -176,6 +177,14 @@ export function convertParagraph(
   const moveRangeMarkers = collectMoveRangeMarkers(paragraph.content);
   if (moveRangeMarkers.length > 0) {
     attrs.moveRangeMarkers = moveRangeMarkers;
+  }
+
+  // Custom XML range anchors (`w:customXml*RangeStart/End`, Tier-3 opaque
+  // preservation) use the same side-channel: without it the parser's markers
+  // reach the PM doc as nothing and a save strips them.
+  const customXmlRangeMarkers = collectCustomXmlRangeMarkers(paragraph.content);
+  if (customXmlRangeMarkers.length > 0) {
+    attrs.customXmlRangeMarkers = customXmlRangeMarkers;
   }
 
   if (bookmarksArr) {

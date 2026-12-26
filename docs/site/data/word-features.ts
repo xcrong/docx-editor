@@ -822,7 +822,8 @@ export const wordFeatures: WordFeature[] = [
     rendering: 'none',
     roundTrip: 'preserved',
     tier: 'community',
-    notes: 'customXml parts and w:dataBinding round-trip byte-stable; no binding evaluation.',
+    notes:
+      'customXml parts and w:dataBinding round-trip byte-stable; no binding evaluation. Tracked custom XML range markers (w:customXml*RangeStart/End) are preserved opaquely in body paragraphs.',
   },
   {
     id: 'structure.macros',

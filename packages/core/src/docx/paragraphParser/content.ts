@@ -29,6 +29,8 @@ import type {
   MoveFrom,
   MoveTo,
   TrackedChangeInfo,
+  CustomXmlRangeStart,
+  CustomXmlRangeEnd,
   TextFormatting,
   MathEquation,
 } from '../../types/document';
@@ -88,6 +90,16 @@ function getLocalName(name: string | undefined): string {
   if (!name) return '';
   const colonIndex = name.indexOf(':');
   return colonIndex >= 0 ? name.substring(colonIndex + 1) : name;
+}
+
+/**
+ * `w:id` of a range marker. A `.docx` is attacker-controlled, so a non-numeric
+ * id clamps to 0 instead of leaking `NaN` into the model (and then into
+ * `w:id="NaN"` on save).
+ */
+function parseRangeMarkerId(child: XmlElement): number {
+  const parsed = parseInt(getAttribute(child, 'w', 'id') ?? '0', 10);
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 /**
@@ -784,6 +796,35 @@ export function parseParagraphContents(
       case 'moveToRangeEnd': {
         const id = parseInt(getAttribute(child, 'w', 'id') ?? '0', 10);
         contents.push({ type: 'moveToRangeEnd', id });
+        break;
+      }
+
+      // Custom XML range markers (`w:customXml*RangeStart/End`,
+      // `CT_TrackChange`/`CT_Markup`, wml.xsd:994-1001). Tier-3 fidelity:
+      // preserved opaquely so saving never strips a third party's tracking.
+      // Inline only — `EG_RangeMarkupElements` reaches a paragraph through
+      // `EG_RunLevelElts`; the other schema site is `CT_Tbl`, not `w:p`.
+      case 'customXmlInsRangeStart':
+      case 'customXmlDelRangeStart':
+      case 'customXmlMoveFromRangeStart':
+      case 'customXmlMoveToRangeStart': {
+        const date = getAttribute(child, 'w', 'date') ?? undefined;
+        contents.push({
+          type: localName as CustomXmlRangeStart['type'],
+          id: parseRangeMarkerId(child),
+          author: getAttribute(child, 'w', 'author') ?? '',
+          ...(date ? { date } : {}),
+        });
+        break;
+      }
+      case 'customXmlInsRangeEnd':
+      case 'customXmlDelRangeEnd':
+      case 'customXmlMoveFromRangeEnd':
+      case 'customXmlMoveToRangeEnd': {
+        contents.push({
+          type: localName as CustomXmlRangeEnd['type'],
+          id: parseRangeMarkerId(child),
+        });
         break;
       }
 

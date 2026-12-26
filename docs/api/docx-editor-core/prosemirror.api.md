@@ -422,6 +422,7 @@ export interface ParagraphAttrs {
         bar?: BorderSpec;
     };
     contextualSpacing?: boolean;
+    customXmlRangeMarkers?: CustomXmlRangeMarker[] | null;
     // (undocumented)
     defaultTextFormatting?: TextFormatting;
     // (undocumented)
