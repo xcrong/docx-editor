@@ -136,7 +136,22 @@ export interface DocxEditorProps {
   onCommentDelete?: (comment: Comment) => void;
   /** Callback fired when a reply is added to a comment via the UI. */
   onCommentReply?: (reply: Comment, parent: Comment) => void;
-  /** Callback fired with the full comment array whenever it changes (add/reply/resolve/delete). */
+  /**
+   * Controlled comments array. When provided, the editor reads comment thread
+   * metadata (text, author, replies, resolved status) from this prop instead
+   * of internal state, and emits every change through `onCommentsChange`.
+   *
+   * Use this with collaboration backends (Yjs, Liveblocks, Automerge, …) so
+   * comment threads sync across peers — the PM document only carries the
+   * range markers; thread metadata lives outside the doc and needs its own
+   * sync channel.
+   *
+   * If omitted, the editor falls back to internal state (current behavior).
+   * The granular `onCommentAdd`/`onCommentResolve`/`onCommentDelete`/
+   * `onCommentReply` callbacks fire in both modes.
+   */
+  comments?: Comment[];
+  /** Fires whenever the comments array changes (add/reply/resolve/unresolve/delete). Fires in both controlled and uncontrolled modes. */
   onCommentsChange?: (comments: Comment[]) => void;
 }
 

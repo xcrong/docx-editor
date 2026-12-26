@@ -75,7 +75,7 @@ const [comments, setComments] = useState<Comment[]>([]);
 />;
 ```
 
-Controlled comments (`comments` + `onCommentsChange`) are React-only today; the Vue adapter exposes the callback events but not the `comments` prop (see [Vue props](/docs/1.x/vue/props#comments-and-collaboration)).
+Both adapters support controlled comments; in Vue bind the same pair as `:comments` + `@comments-change` (see [Vue props](/docs/1.x/vue/props#comments-and-collaboration)).
 
 <AuthorDemo />
 

@@ -6,6 +6,7 @@
       "author",
       "className",
       "colorMode",
+      "comments",
       "commentsSidebarOpen",
       "disableFindReplaceShortcuts",
       "document",
@@ -49,7 +50,6 @@
     ],
     "deferredInVue": {
       "agentPanel": "AI agent panel UI. Vue adapter ships without the agent surface; React-only until the Vue agent components land.",
-      "comments": "Comment threads. Part of the Vue comments API gap.",
       "externalContent": "Sandboxed external-content rendering mode. React-only escape hatch.",
       "loadingIndicator": "Custom loading slot. Vue uses default slot via VNodeChild.",
       "marginGuideColor": "Pairs with showMarginGuides \u2014 both deferred together.",

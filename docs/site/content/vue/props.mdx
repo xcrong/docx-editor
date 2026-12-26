@@ -84,14 +84,18 @@ The paired groups under [React props](/docs/1.x/react/props) apply identically. 
 
 ### Comments and collaboration
 
-The Vue adapter has no controlled `comments` prop (it is React-only, listed as deferred in the parity contract). Comment state lives inside the editor; observe mutations through `@comments-change` and the granular comment events, and create comments imperatively through the ref:
+Pass `:comments` to own the comment threads. When provided, the editor reads thread metadata (text, author, replies, resolved status) from the prop instead of internal state and emits every change through `@comments-change`, so your state stays the source of truth:
 
 ```vue
 <script setup lang="ts">
+import { ref } from 'vue';
 import { DocxEditor } from '@xcrong/docx-editor-vue';
 import type { Comment } from '@xcrong/docx-editor-core';
 
+const comments = ref<Comment[]>([]);
+
 async function persist(next: Comment[]) {
+  comments.value = next;
   await fetch('/api/comments', {
     method: 'PUT',
     body: JSON.stringify(next),
@@ -101,11 +105,18 @@ async function persist(next: Comment[]) {
 </script>
 
 <template>
-  <DocxEditor :document-buffer="buf" author="Jess Lin" @comments-change="persist" />
+  <DocxEditor
+    :document-buffer="buf"
+    author="Jess Lin"
+    :comments="comments"
+    @comments-change="persist"
+  />
 </template>
 ```
 
-To add a comment from your own UI, call `editor.value?.addComment({ paraId, text, author })` on the template ref. Pushing an external comment array into the editor is not possible in Vue today.
+Omit `:comments` and the editor keeps comment state internally, still emitting `@comments-change` so you can observe mutations without owning the array. The granular `@comment-add` / `@comment-resolve` / `@comment-delete` / `@comment-reply` events fire in both modes.
+
+To add a comment from your own UI, call `editor.value?.addComment({ paraId, text, author })` on the template ref.
 
 <AuthorDemo />
 
