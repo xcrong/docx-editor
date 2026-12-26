@@ -266,12 +266,12 @@ function mapFirstParagraph(
       }
     } else if (block.type === 'table') {
       let tableChanged = false;
-      const rows = block.rows.map((row) => {
+      const rows = (block.rows ?? []).map((row) => {
         if (state.done) return row;
         let rowChanged = false;
-        const cells = row.cells.map((cell) => {
+        const cells = (row.cells ?? []).map((cell) => {
           if (state.done) return cell;
-          const cellContent = cell.content as BlockContent[];
+          const cellContent = (cell.content ?? []) as BlockContent[];
           const next = mapFirstParagraph(cellContent, predicate, transform, state);
           if (next !== cellContent) {
             rowChanged = true;

@@ -30,6 +30,7 @@ import type {
 } from '../types/agentApi';
 
 import { detectVariables } from '../utils/variableDetector';
+import { iterateTableCellBlocks } from './table-traversal';
 
 // ============================================================================
 // TYPES
@@ -391,14 +392,10 @@ function calculateCharacterCount(body: DocumentBody): number {
  */
 function getTableWordCount(table: Table): number {
   let count = 0;
-  for (const row of table.rows) {
-    for (const cell of row.cells) {
-      for (const block of cell.content) {
-        if (block.type === 'paragraph') {
-          const text = getParagraphText(block);
-          count += countWords(text);
-        }
-      }
+  for (const block of iterateTableCellBlocks(table)) {
+    if (block.type === 'paragraph') {
+      const text = getParagraphText(block);
+      count += countWords(text);
     }
   }
   return count;
@@ -409,14 +406,10 @@ function getTableWordCount(table: Table): number {
  */
 function getTableCharacterCount(table: Table): number {
   let count = 0;
-  for (const row of table.rows) {
-    for (const cell of row.cells) {
-      for (const block of cell.content) {
-        if (block.type === 'paragraph') {
-          const text = getParagraphText(block);
-          count += text.length;
-        }
-      }
+  for (const block of iterateTableCellBlocks(table)) {
+    if (block.type === 'paragraph') {
+      const text = getParagraphText(block);
+      count += text.length;
     }
   }
   return count;
@@ -668,21 +661,16 @@ function collectDocumentParagraphs(body: DocumentBody): {
 
 /**
  * Recursively collect paragraphs from a table's cells (nested tables included).
- *
- * Defensive ?? [] fallbacks: external DOCX input is untrusted and may carry
- * missing rows/cells/content arrays.
+ * Cell traversal uses the tolerant helper so missing rows/cells/content arrays
+ * from untrusted DOCX input read as empty.
  */
 function collectTableParagraphs(table: Table, paragraphs: Paragraph[], inTable: boolean[]): void {
-  for (const row of table.rows ?? []) {
-    for (const cell of row.cells ?? []) {
-      for (const block of cell.content ?? []) {
-        if (block.type === 'paragraph') {
-          paragraphs.push(block);
-          inTable.push(true);
-        } else if (block.type === 'table') {
-          collectTableParagraphs(block, paragraphs, inTable);
-        }
-      }
+  for (const block of iterateTableCellBlocks(table)) {
+    if (block.type === 'paragraph') {
+      paragraphs.push(block);
+      inTable.push(true);
+    } else if (block.type === 'table') {
+      collectTableParagraphs(block, paragraphs, inTable);
     }
   }
 }
