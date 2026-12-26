@@ -43,16 +43,16 @@
     "help": "帮助",
     "reportIssue": "反馈问题",
     "watermark": "水印",
-    "break": "分隔符",
+    "break": "插入分隔符",
     "sectionBreakContinuous": "分节符(连续)",
     "sectionBreakNextPage": "分节符(下一页)",
-    "reviewAccept": "接受修订",
-    "reviewAcceptAll": "接受所有修订",
+    "reviewAccept": "接受更改",
+    "reviewAcceptAll": "接受所有更改",
     "reviewGroup": "修订",
-    "reviewNext": "下一处修订",
-    "reviewPrevious": "上一处修订",
-    "reviewReject": "拒绝修订",
-    "reviewRejectAll": "拒绝所有修订"
+    "reviewNext": "下一处更改",
+    "reviewPrevious": "上一处更改",
+    "reviewReject": "拒绝更改",
+    "reviewRejectAll": "拒绝所有更改"
   },
   "formattingBar": {
     "groups": {
@@ -69,12 +69,12 @@
     },
     "undo": "撤销",
     "undoShortcut": "撤销(Ctrl+Z)",
-    "redo": "恢复",
-    "redoShortcut": "恢复(Ctrl+Y)",
+    "redo": "重做",
+    "redoShortcut": "重做(Ctrl+Y)",
     "bold": "加粗",
     "boldShortcut": "加粗(Ctrl+B)",
-    "italic": "倾斜",
-    "italicShortcut": "倾斜(Ctrl+I)",
+    "italic": "斜体",
+    "italicShortcut": "斜体(Ctrl+I)",
     "underline": "下划线",
     "underlineShortcut": "下划线(Ctrl+U)",
     "strikethrough": "删除线",
@@ -89,8 +89,8 @@
     "imageProperties": "图片属性",
     "imagePropertiesShortcut": "图片属性(替代文本、边框)...",
     "clearFormatting": "清除格式",
-    "commentsAndChanges": "批注与更改",
-    "moreItems": "{count, plural, one {# 更多项} other {# 更多项}}"
+    "commentsAndChanges": "批注与修订",
+    "moreItems": "{count, plural, one {还有 # 项} other {还有 # 项}}"
   },
   "alignment": {
     "alignLeft": "左对齐",
@@ -144,7 +144,7 @@
   "zoom": {
     "ariaLabel": "缩放: {label}",
     "zoomIn": "放大",
-    "zoomLevel": "缩放比例",
+    "zoomLevel": "缩放级别",
     "zoomOut": "缩小"
   },
   "colorPicker": {
@@ -472,8 +472,8 @@
         "printDescription": "打印文档",
         "undo": "撤销",
         "undoDescription": "撤销上一次操作",
-        "redo": "恢复",
-        "redoDescription": "恢复上一次操作",
+        "redo": "重做",
+        "redoDescription": "重做上一次操作",
         "delete": "删除",
         "deleteDescription": "删除所选内容",
         "find": "查找",
@@ -621,7 +621,7 @@
     },
     "altText": "替代文本",
     "clearFormatting": "清除格式",
-    "comment": "批注",
+    "comment": "添加批注",
     "editLink": "编辑链接",
     "insertLink": "插入链接",
     "openLink": "打开链接",
@@ -633,7 +633,7 @@
     "closeTitle": "关闭大纲",
     "title": "大纲",
     "noHeadings": "未找到标题。请在文档中添加标题以在此处显示。",
-    "untitled": "(未命名)"
+    "untitled": "(无标题)"
   },
   "sidebar": {
     "ariaLabel": "批注侧边栏"
@@ -655,7 +655,7 @@
     "tryAgain": "请重试",
     "showDetails": "显示详情",
     "hideDetails": "隐藏详情",
-    "unsavedChanges": "您有未保存的更改，是否确定离开？"
+    "unsavedChanges": "你有未保存的更改，是否确定离开？"
   },
   "table": {
     "insertRowAbove": "在上方插入行",
@@ -884,29 +884,29 @@
     "tableDeleted": "删除表格",
     "tableInserted": "插入表格",
     "paragraphMarkPropertiesChanged": "更改段落标记属性",
-    "runPropertiesChanged": "更改文字属性",
-    "sectionPropertiesChanged": "更改节属性",
+    "runPropertiesChanged": "更改文本属性",
+    "sectionPropertiesChanged": "更改分节属性",
+    "numberingChange": "更改列表编号",
     "tableGridChanged": "更改表格网格",
-    "tableExceptionsChanged": "更改行的表格例外",
-    "runBaselineApplied": "应用基线",
-    "runBoldAdded": "添加加粗",
-    "runBoldRemoved": "移除加粗",
-    "runColorChanged": "颜色从 {from} 更改为 {to}",
+    "tableExceptionsChanged": "更改行的表格属性例外",
+    "runBaselineApplied": "设为基线",
+    "runBoldAdded": "设为加粗",
+    "runBoldRemoved": "取消加粗",
+    "runColorChanged": "颜色由 {from} 改为 {to}",
     "runDefaultValue": "默认",
-    "runFontChanged": "字体从 {from} 更改为 {to}",
-    "runFontSizeChanged": "字号从 {from} 更改为 {to}",
-    "runHighlightChanged": "突出显示颜色从 {from} 更改为 {to}",
-    "runItalicAdded": "添加斜体",
-    "runItalicRemoved": "移除斜体",
-    "runStrikeAdded": "添加删除线",
-    "runStrikeRemoved": "移除删除线",
-    "runSubscriptApplied": "应用下标",
-    "runSuperscriptApplied": "应用上标",
-    "runUnderlineAdded": "添加下划线",
-    "runUnderlineRemoved": "移除下划线",
-    "numberingChange": null
+    "runFontChanged": "字体由 {from} 改为 {to}",
+    "runFontSizeChanged": "字号由 {from} 改为 {to}",
+    "runHighlightChanged": "突出显示颜色由 {from} 改为 {to}",
+    "runItalicAdded": "设为斜体",
+    "runItalicRemoved": "取消斜体",
+    "runStrikeAdded": "设为删除线",
+    "runStrikeRemoved": "取消删除线",
+    "runSubscriptApplied": "设为下标",
+    "runSuperscriptApplied": "设为上标",
+    "runUnderlineAdded": "设为下划线",
+    "runUnderlineRemoved": "取消下划线"
   },
   "contentControls": {
-    "noOptions": "无可用选项"
+    "noOptions": "没有可选项"
   }
 }
