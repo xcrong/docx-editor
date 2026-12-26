@@ -281,7 +281,9 @@ export function layoutDocument(
 
     switch (block.kind) {
       case 'paragraph':
-        layoutParagraph(block, measure as ParagraphMeasure, paginator, paginator.getContentWidth());
+        // One column, not the section's full content width (#173): the painter
+        // reads alignment/justify targets and caret rects off `fragment.width`.
+        layoutParagraph(block, measure as ParagraphMeasure, paginator, paginator.columnWidth);
         break;
 
       case 'table':
@@ -366,7 +368,8 @@ function layoutParagraph(
   block: ParagraphBlock,
   measure: ParagraphMeasure,
   paginator: ReturnType<typeof createPaginator>,
-  contentWidth: number
+  /** One column of the block's section (== content width when single-column). */
+  fragmentWidth: number
 ): void {
   if (measure.kind !== 'paragraph') {
     throw new Error(`layoutParagraph: expected paragraph measure`);
@@ -385,7 +388,7 @@ function layoutParagraph(
       blockId: block.id,
       x: paginator.getColumnX(state.columnIndex),
       y: state.cursorY + spaceBefore,
-      width: contentWidth,
+      width: fragmentWidth,
       height: 0,
       fromLine: 0,
       toLine: 0,
@@ -455,7 +458,7 @@ function layoutParagraph(
       blockId: block.id,
       x: paginator.getColumnX(state.columnIndex),
       y: 0, // Will be set by addFragment
-      width: contentWidth,
+      width: fragmentWidth,
       height: linesHeight,
       fromLine: currentLineIndex,
       toLine: currentLineIndex + fittingLines,
