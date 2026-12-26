@@ -233,6 +233,28 @@
   font-size: 14px;
 }
 
+/* Empty state (no document supplied). Mirrors React's `DefaultPlaceholder`
+   (DocxEditorHelpers.tsx) — file icon over the localized "No document
+   loaded" line, both tinted with the shared placeholder-text token. */
+.docx-editor-vue__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+}
+
+.docx-editor-vue__placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--doc-text-placeholder);
+}
+
+.docx-editor-vue__placeholder-text {
+  margin-top: 16px;
+}
+
 .docx-editor-vue__error {
   padding: 1rem;
   background: #fef2f2;

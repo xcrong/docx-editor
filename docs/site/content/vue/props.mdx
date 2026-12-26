@@ -5,7 +5,7 @@ category: "Vue"
 order: 41
 ---
 
-The Vue adapter accepts the paired subset of the React props; the differences are Vue's kebab-case attribute binding, named slots and emitted events in place of some render props and callbacks, and a few React-only props that Vue defers (listed below). Anything in the paired bucket of the parity contract behaves exactly as documented under [React props](/docs/1.x/react/props). Full generated reference: [/docs/1.x/api/vue](/docs/1.x/api/vue).
+The Vue adapter accepts the paired props of the React adapter; the differences are Vue's kebab-case attribute binding, named slots and emitted events in place of some render props and callbacks, and one Vue-only chrome prop (`showMenuBar`). Every React `DocxEditorProps` member is paired today — `scripts/parity/parity.contract.json` carries no deferred-in-Vue props. Anything in the paired bucket behaves exactly as documented under [React props](/docs/1.x/react/props). Full generated reference: [/docs/1.x/api/vue](/docs/1.x/api/vue).
 
 ## Binding props
 
@@ -84,14 +84,18 @@ The paired groups under [React props](/docs/1.x/react/props) apply identically. 
 
 ### Comments and collaboration
 
-The Vue adapter has no controlled `comments` prop (it is React-only, listed as deferred in the parity contract). Comment state lives inside the editor; observe mutations through `@comments-change` and the granular comment events, and create comments imperatively through the ref:
+Pass `:comments` to own the comment threads. When provided, the editor reads thread metadata (text, author, replies, resolved status) from the prop instead of internal state and emits every change through `@comments-change`, so your state stays the source of truth:
 
 ```vue
 <script setup lang="ts">
+import { ref } from 'vue';
 import { DocxEditor } from '@xcrong/docx-editor-vue';
 import type { Comment } from '@xcrong/docx-editor-core';
 
+const comments = ref<Comment[]>([]);
+
 async function persist(next: Comment[]) {
+  comments.value = next;
   await fetch('/api/comments', {
     method: 'PUT',
     body: JSON.stringify(next),
@@ -101,11 +105,18 @@ async function persist(next: Comment[]) {
 </script>
 
 <template>
-  <DocxEditor :document-buffer="buf" author="Jess Lin" @comments-change="persist" />
+  <DocxEditor
+    :document-buffer="buf"
+    author="Jess Lin"
+    :comments="comments"
+    @comments-change="persist"
+  />
 </template>
 ```
 
-To add a comment from your own UI, call `editor.value?.addComment({ paraId, text, author })` on the template ref. Pushing an external comment array into the editor is not possible in Vue today.
+Omit `:comments` and the editor keeps comment state internally, still emitting `@comments-change` so you can observe mutations without owning the array. The granular `@comment-add` / `@comment-resolve` / `@comment-delete` / `@comment-reply` events fire in both modes.
+
+To add a comment from your own UI, call `editor.value?.addComment({ paraId, text, author })` on the template ref.
 
 <AuthorDemo />
 
@@ -120,7 +131,7 @@ To add a comment from your own UI, call `editor.value?.addComment({ paraId, text
 />
 ```
 
-Vue also has `:show-menu-bar` (default `true`) for the menu bar above the toolbar; React has no menu-bar concept. `:show-help-menu` (default `true`) controls Help menu visibility; set `false` to hide it, matching React's `showHelpMenu`. `:ruler-unit` (`'inch' | 'cm'`, default `'inch'`) sets the unit the page rulers display, matching React's `rulerUnit`. The React-only toolbar/layout props `showMarginGuides` and `marginGuideColor` are not available in Vue.
+Vue also has `:show-menu-bar` (default `true`) for the menu bar above the toolbar; React has no menu-bar concept. `:show-help-menu` (default `true`) controls Help menu visibility; set `false` to hide it, matching React's `showHelpMenu`. `:ruler-unit` (`'inch' | 'cm'`, default `'inch'`) sets the unit the page rulers display, matching React's `rulerUnit`. `:show-margin-guides` and `:margin-guide-color` are accepted for parity with React, but neither adapter draws margin guides yet, so both are no-ops today.
 
 <UIControlsDemo />
 
@@ -195,6 +206,27 @@ Vue exposes three named slots: `title-bar-left`, `title-bar-right`, and `toolbar
 
 Mapping from the React render props: `renderLogo` → `#title-bar-left`, `renderTitleBarRight` → `#title-bar-right`, `toolbarExtra` → `#toolbar-extra`. The `renderLogo` / `renderTitleBarRight` props also exist on the Vue component as render functions if you prefer props over slots.
 
+### Plugin overlays
+
+`:plugin-overlays` is the Vue counterpart of React's `pluginOverlays`: it renders plugin UI (highlights, annotations) into the same `.paged-editor__plugin-overlays` wrapper — absolutely positioned over the pages, `pointer-events: none`, above the image selection overlay and below the decoration layer. Pass a VNode or a thunk returning one; nothing is rendered when the prop is omitted.
+
+```vue
+<script setup lang="ts">
+import { h, ref } from 'vue';
+import { DocxEditor } from '@xcrong/docx-editor-vue';
+
+const buf = ref<ArrayBuffer | null>(null);
+const overlays = () =>
+  h('div', { style: { position: 'absolute', top: '48px', left: '48px' } }, 'Draft');
+</script>
+
+<template>
+  <DocxEditor :document-buffer="buf" :plugin-overlays="overlays" />
+</template>
+```
+
+The wrapper itself is passive, so set `pointer-events: auto` on your own elements where you need clicks. The rest of the plugin-host surface is documented under [Plugin sidebar items](#plugin-sidebar-items) and [Plugin rendered DOM context](#plugin-rendered-dom-context) below.
+
 ### Callbacks and events
 
 The component emits these events:
@@ -220,6 +252,9 @@ These React callbacks are also available as props, so the `@kebab-case` listener
 | `onEditorViewReady` | `@editor-view-ready` |
 | `onPrint` | `@print` |
 | `onRenderedDomContextReady` | `@rendered-dom-context-ready` |
+| `onCopy` | `@copy` |
+| `onCut` | `@cut` |
+| `onPaste` | `@paste` |
 
 `onRenderedDomContextReady` receives a `RenderedDomContext` over the painted pages container after every paint pass — the same timing as React, so plugin code can map ProseMirror positions to pixel coordinates. It fires only once the pages DOM exists:
 
@@ -237,7 +272,9 @@ function onContext(context: RenderedDomContext) {
 </template>
 ```
 
-There is no `@save`, `@copy`, `@cut`, or `@paste` in Vue. For saving, call `save()` on the template ref; for clipboard hooks, use the `useClipboard` composable from `/composables`. Font readiness arrives through the `on-fonts-loaded` prop rather than an event.
+`onCopy` fires whenever document content is copied: Cmd/Ctrl+C, the context menu's Copy item, and a copied image. `onCut` does the same for cut (Cmd/Ctrl+X, the context menu's Cut item, a cut image), and `onPaste` fires exactly once per paste — Cmd/Ctrl+V, the context menu's Paste / Paste as plain text items, and a pasted image or plain-text clipboard payload. React declares the same three props but never fires them, so the Vue adapter is the working one today. For programmatic clipboard access, the `useClipboard` composable from `/composables` is still available.
+
+There is no `@save` event in Vue: saving arrives through the `on-save` prop (below) or `save()` on the template ref. Font readiness likewise arrives through the `on-fonts-loaded` prop rather than an event.
 
 ```vue
 <DocxEditor
@@ -247,6 +284,10 @@ There is no `@save`, `@copy`, `@cut`, or `@paste` in Vue. For saving, call `save
   @ready="onReady"
 />
 ```
+
+### Print options
+
+`:print-options` accepts the same `PrintOptions` object as React (`includeHeaders`, `includeFooters`, `includePageNumbers`, `pageRange`, `scale`, `printBackground`, `margins`), typed from `@xcrong/docx-editor-core`. Both adapters declare the prop for surface parity, but neither consumes it yet: Vue prints through the browser dialog (`editor.print()` or the `File > Print` menu entry) with every page rendered as-is, which is exactly what React does. Passing it is a no-op today.
 
 ### Customize File > Open
 
@@ -263,6 +304,66 @@ Like React, the built-in `File > Open` item and Cmd/Ctrl+O load a picked `.docx`
 
 `on-open` is useful when a collaborative binding owns the document state. Omit it to keep the built-in local load.
 
+### Save callback
+
+`on-save` mirrors React's `onSave`: it receives the `.docx` bytes (`ArrayBuffer`) whenever the editor serializes the document — the built-in `File > Save` download and the `save()` ref method both fire it. Errors from the serializer surface through `@error`.
+
+```vue
+<DocxEditor :document="doc" :on-save="(buf) => upload(buf)" />
+```
+
+### External content
+
+`:external-content` mirrors React's `externalContent`. With it set, the `:document` prop is a schema seed only — the editor never parses `:document-buffer` and does not reload the document when either prop changes — and content comes from an external source such as `ySyncPlugin` passed through `:external-plugins`. You must still pass a `document` seed (e.g. `createEmptyDocument()`) so the editor can build its schema and render the shell:
+
+```vue
+<script setup lang="ts">
+import * as Y from 'yjs';
+import { ySyncPlugin } from 'y-prosemirror';
+import { DocxEditor, createEmptyDocument } from '@xcrong/docx-editor-vue';
+
+const ydoc = new Y.Doc();
+const seed = createEmptyDocument();
+// Guard the render until the Y.Doc is ready: ySyncPlugin has to attach on
+// initial EditorState construction to populate the doc.
+const plugins = [ySyncPlugin(ydoc.getXmlFragment('prosemirror'))];
+</script>
+
+<template>
+  <DocxEditor :document="seed" :external-content="true" :external-plugins="plugins" />
+</template>
+```
+
+See [Realtime collaboration](/docs/1.x/realtime-collaboration) for the full Yjs setup.
+
+### Plugin sidebar items
+
+`:plugin-sidebar-items` mirrors React's `pluginSidebarItems`. Pass `VueSidebarItem[]` and each item renders its own card through the item's `render(props)` VNode function, anchored in the same rail and laid out through the same collision pass as the comment and tracked-change cards:
+
+```vue
+<script setup lang="ts">
+import { h } from 'vue';
+import { DocxEditor } from '@xcrong/docx-editor-vue';
+import type { VueSidebarItem } from '@xcrong/docx-editor-vue/plugin-api';
+
+const items: VueSidebarItem[] = [
+  {
+    id: 'tag-summary',
+    anchorPos: 12, // ProseMirror position the card anchors to
+    estimatedHeight: 96,
+    render: ({ isExpanded, onToggleExpand }) =>
+      h('button', { onClick: onToggleExpand }, isExpanded ? 'Hide tag' : 'Show tag'),
+  },
+];
+</script>
+
+<template>
+  <DocxEditor :document-buffer="buf" :plugin-sidebar-items="items" />
+</template>
+```
+
+Each item gets the same `SidebarItemRenderProps` the plugin API declares: `isExpanded`, `onToggleExpand`, and `measureRef`. Plugin items are merged after the comment and tracked-change cards, a duplicate `id` keeps the built-in card, and the rail opens as soon as a plugin contributes an item (React opens it whenever the merged list is non-empty). As on React, a card click scrolls the document to the anchor only for comment/tracked-change ids.
+
 ### Styling
 
 ```vue
@@ -273,7 +374,44 @@ Like React, the built-in `File > Open` item and Cmd/Ctrl+O load a picked `.docx`
 />
 ```
 
-The React-only `placeholder` and `loadingIndicator` props have no Vue equivalent; there is no `#placeholder` slot.
+The default empty state (no document loaded) is the file-icon / “No document loaded” placeholder.
+
+### Placeholder
+
+With no document loaded (neither `document` nor `document-buffer` supplied) the editor renders an empty state instead of `Loading...`. `:placeholder` replaces the default file-icon / “No document loaded” state. It accepts a render function (the same convention `renderLogo` / `toolbarExtra` use) or any `VNodeChild`:
+
+```vue
+<script setup lang="ts">
+import { h } from 'vue';
+import { DocxEditor } from '@xcrong/docx-editor-vue';
+</script>
+
+<template>
+  <DocxEditor :document-buffer="null" :placeholder="() => h('p', 'Drop a .docx here')" />
+</template>
+```
+
+Matches React's `placeholder`. The loading state (a supplied buffer still parsing) and the error state are unaffected. There is no `#placeholder` slot — pass the prop.
+
+### Loading indicator
+
+`:loading-indicator` replaces the default `Loading...` text shown while `document-buffer` is parsed. It accepts a render function (the same convention `renderLogo` / `toolbarExtra` use) or any `VNodeChild`:
+
+```vue
+<script setup lang="ts">
+import { h } from 'vue';
+import { DocxEditor } from '@xcrong/docx-editor-vue';
+</script>
+
+<template>
+  <DocxEditor
+    :document-buffer="buf"
+    :loading-indicator="() => h('div', { class: 'spinner' }, 'Loading document')"
+  />
+</template>
+```
+
+Matches React's `loadingIndicator`. The error state is unaffected: a parse failure still renders the error message.
 
 ### i18n
 
@@ -290,7 +428,40 @@ import { DocxEditor } from '@xcrong/docx-editor-vue';
 
 ### Agents
 
-The React `agentPanel` prop has no Vue equivalent (deferred in the parity contract), and there is no `#agentPanel` slot. Wire the agent toolkit with the `useAgentBridge` composable and render your chat UI beside the editor:
+`:agent-panel` mounts the same right-hand panel as React — header, close button, drag-resize handle, and a toolbar toggle — and takes the same `AgentPanelOptions` shape (`render`, `open`, `onOpenChange`, `showToolbarButton`, `toolbarBadge`, `title`, `icon`, `defaultWidth`, `minWidth`, `maxWidth`). `render` receives `{ close }` and returns a `VNodeChild`.
+
+Three control patterns:
+
+- **Uncontrolled:** `:agent-panel="{ render }"` — the toolbar button and the panel close button toggle it; the drag width persists to localStorage.
+- **Controlled:** `:agent-panel="{ render, open, onOpenChange }"` — you own the open state (e.g. tied to a global menu).
+- **Headless:** omit `agentPanel` and drive the toolkit through `useAgentBridge`, rendering the chat pane beside the editor yourself.
+
+```vue
+<script setup lang="ts">
+import { h, useTemplateRef } from 'vue';
+import { DocxEditor, type DocxEditorRef } from '@xcrong/docx-editor-vue';
+import { useAgentBridge } from '@xcrong/docx-editor-agents/vue';
+
+const editor = useTemplateRef<DocxEditorRef>('editor');
+const { executeToolCall, toolSchemas } = useAgentBridge({
+  editorRef: editor,
+  author: 'Assistant',
+});
+
+// `render` returns a VNodeChild; `close` hides the panel.
+const agentPanel = {
+  render: ({ close }: { close: () => void }) => h(MyChatUI, { onClose: close }),
+};
+</script>
+
+<template>
+  <DocxEditor ref="editor" :document-buffer="buf" :agent-panel="agentPanel" />
+</template>
+```
+
+For a controlled panel add `open` and `onOpenChange(open)` to the same object; pass `showToolbarButton: false` to drop the toolbar toggle. The full option table and chat UI components are under [Agents → Live editor](/docs/1.x/agents/live-editor).
+
+Without `agentPanel` (headless), wire the toolkit yourself and mount your pane next to the editor:
 
 ```vue
 <script setup lang="ts">
@@ -314,6 +485,30 @@ const { executeToolCall, toolSchemas } = useAgentBridge({
 ```
 
 Full agent wiring in [Agents → Live editor](/docs/1.x/agents/live-editor).
+
+### Plugin rendered DOM context
+
+`plugin-rendered-dom-context` is the same hand-off React takes: the `RenderedDomContext` your plugin host builds over the rendered pages. It is the core type from `@xcrong/docx-editor-core/plugin-api`, re-exported by `@xcrong/docx-editor-vue/plugin-api`, so a context built for either adapter works in both.
+
+```vue
+<script setup lang="ts">
+import { shallowRef } from 'vue';
+import { DocxEditor } from '@xcrong/docx-editor-vue';
+import type { RenderedDomContext } from '@xcrong/docx-editor-vue/plugin-api';
+
+// Your plugin host builds this once the pages are painted —
+// createRenderedDomContext(pagesContainer, zoom) from /plugin-api.
+const domContext = shallowRef<RenderedDomContext | null>(null);
+</script>
+
+<template>
+  <DocxEditor :document-buffer="buf" :plugin-rendered-dom-context="domContext" />
+</template>
+```
+
+The sidebar uses it as its last-resort anchor source: a card whose anchor neither the painted DOM nor the engine anchor pass can place resolves its Y through the context's `getRectsForRange`, matching React's sidebar. It is optional — comment and tracked-change cards anchor without it.
+
+With the plugin props added, the React plugin surface is paired in Vue: `pluginOverlays`, `pluginSidebarItems`, `pluginRenderedDomContext`, and `onRenderedDomContextReady`.
 
 ## Next steps
 

@@ -262,6 +262,8 @@ export interface UseDocxEditorReturn {
     getDocument: () => Document_2 | null;
     getHfPmView: (hf: HeaderFooter) => EditorView | null;
     getHfPmViews: () => Map<string, EditorView>;
+    hasDocument: Ref<boolean>;
+    isLoading: Ref<boolean>;
     isReady: Ref<boolean>;
     layout: ShallowRef<Layout | null>;
     loadBuffer: (buffer: ArrayBuffer | Uint8Array | Blob | File) => Promise<void>;

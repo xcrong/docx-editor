@@ -23,13 +23,16 @@ import { FontOption } from '@xcrong/docx-editor-core/utils/fontOptions';
 import { MaybeRef } from 'vue';
 import { Plugin as Plugin_2 } from 'prosemirror-state';
 import { PMContentControl } from '@xcrong/docx-editor-core/prosemirror';
+import { PrintOptions } from '@xcrong/docx-editor-core';
 import { RenderedDomContext } from '@xcrong/docx-editor-core/plugin-api';
 import { ScrollToParaIdOptions } from '@xcrong/docx-editor-core/utils';
 import { SelectionState } from '@xcrong/docx-editor-core/prosemirror';
+import { SidebarItem } from '@xcrong/docx-editor-core/plugin-api';
 import { StyleValue } from 'vue';
 import { TFunction } from '@xcrong/docx-editor-i18n';
 import { Theme } from '@xcrong/docx-editor-core/types/document';
 import { Translations } from '@xcrong/docx-editor-i18n';
+import { VNode } from 'vue';
 import { VNodeChild } from 'vue';
 
 export { createDocumentWithText }
@@ -51,20 +54,25 @@ export interface DocxEditorHandle extends EditorHandle {
 
 // @public
 export interface DocxEditorProps {
+    agentPanel?: AgentPanelOptions;
     author?: string;
     className?: string;
     colorMode?: 'light' | 'dark' | 'system';
+    comments?: Comment_2[];
     commentsSidebarOpen?: boolean;
     disableFindReplaceShortcuts?: boolean;
     document?: Document_2 | null;
     documentBuffer?: DocxInput | null;
     documentName?: string;
     documentNameEditable?: boolean;
+    externalContent?: boolean;
     externalPlugins?: Plugin_2[];
     fontFamilies?: ReadonlyArray<string | FontOption>;
     fonts?: ReadonlyArray<FontDefinition>;
     i18n?: Translations;
     initialZoom?: number;
+    loadingIndicator?: VNodeChild | (() => VNodeChild);
+    marginGuideColor?: string;
     mode?: EditorMode;
     onChange?: (document: Document_2) => void;
     onCommentAdd?: (comment: Comment_2) => void;
@@ -73,21 +81,31 @@ export interface DocxEditorProps {
     onCommentResolve?: (comment: Comment_2) => void;
     onCommentsChange?: (comments: Comment_2[]) => void;
     onCommentsSidebarOpenChange?: (open: boolean) => void;
+    onCopy?: () => void;
+    onCut?: () => void;
     onDocumentNameChange?: (name: string) => void;
     onEditorViewReady?: (view: EditorView) => void;
     onError?: (error: Error) => void;
     onFontsLoaded?: () => void;
     onModeChange?: (mode: EditorMode) => void;
     onOpen?: (file: File) => void | Promise<void>;
+    onPaste?: () => void;
     onPrint?: () => void;
     onRenderedDomContextReady?: (context: RenderedDomContext) => void;
+    onSave?: (buffer: ArrayBuffer) => void;
     onSelectionChange?: (state: SelectionState | null) => void;
+    placeholder?: VNodeChild | (() => VNodeChild);
+    pluginOverlays?: VNodeChild | (() => VNodeChild);
+    pluginRenderedDomContext?: RenderedDomContext | null;
+    pluginSidebarItems?: VueSidebarItem[];
+    printOptions?: PrintOptions;
     readOnly?: boolean;
     renderLogo?: () => VNodeChild;
     renderTitleBarRight?: () => VNodeChild;
     rulerUnit?: 'inch' | 'cm';
     showFileOpen?: boolean;
     showHelpMenu?: boolean;
+    showMarginGuides?: boolean;
     showMenuBar?: boolean;
     showOutline?: boolean;
     showOutlineButton?: boolean;

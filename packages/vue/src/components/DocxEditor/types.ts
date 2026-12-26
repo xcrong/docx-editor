@@ -14,6 +14,7 @@ import type { Document, Theme } from '@xcrong/docx-editor-core/types/document';
 import type { Comment } from '@xcrong/docx-editor-core/types/content';
 import type { SelectionState } from '@xcrong/docx-editor-core/prosemirror';
 import type { DocxInput } from '@xcrong/docx-editor-core/utils';
+import type { PrintOptions } from '@xcrong/docx-editor-core';
 import type { ScrollToParaIdOptions } from '@xcrong/docx-editor-core/utils';
 import type { FontOption } from '@xcrong/docx-editor-core/utils/fontOptions';
 import type { FontDefinition } from '@xcrong/docx-editor-core/utils';
@@ -23,6 +24,7 @@ import type { PMContentControl } from '@xcrong/docx-editor-core/prosemirror';
 import type { RenderedDomContext } from '@xcrong/docx-editor-core/plugin-api';
 import type { ContentControlFilter, ContentControlValue } from '@xcrong/docx-editor-core/agent';
 import type { Translations } from '@xcrong/docx-editor-i18n';
+import type { VueSidebarItem } from '../../plugin-api/types';
 
 export type EditorMode = 'editing' | 'suggesting' | 'viewing';
 
@@ -49,6 +51,18 @@ export interface DocxEditorProps {
   showRuler?: boolean;
   /** Unit for ruler display (default: 'inch') */
   rulerUnit?: 'inch' | 'cm';
+  /**
+   * Whether to show page margin guides/boundaries (default: false).
+   * Declared for surface parity with React — neither adapter renders margin
+   * guides yet, so this is currently a no-op.
+   */
+  showMarginGuides?: boolean;
+  /**
+   * Color for margin guides (default: '#c0c0c0').
+   * Declared for surface parity with React — neither adapter renders margin
+   * guides yet, so this is currently a no-op.
+   */
+  marginGuideColor?: string;
   /** Document name shown in the title bar. */
   documentName?: string;
   /** Whether the editor is read-only. */
@@ -71,12 +85,51 @@ export interface DocxEditorProps {
   colorMode?: 'light' | 'dark' | 'system';
   /** External ProseMirror plugins supplied by the host app. */
   externalPlugins?: Plugin[];
+  /** Rendered DOM context from PluginHost (for sidebar position resolution). */
+  pluginRenderedDomContext?: RenderedDomContext | null;
+  /**
+   * Absolutely-positioned overlay slot for plugin UI (highlights, annotations).
+   * Rendered over the pages in the same place React's `pluginOverlays` lands:
+   * inset 0, `pointer-events: none`, `z-index: 8`, after the image selection
+   * overlay and before the decoration layer so plugin marks stay passive.
+   * Accepts a ready VNode or a thunk returning one (re-evaluated on render).
+   */
+  pluginOverlays?: VNodeChild | (() => VNodeChild);
+  /**
+   * Sidebar items contributed by plugins, rendered alongside the comment and
+   * tracked-change cards through the same collision pass. Mirrors React's
+   * `pluginSidebarItems`.
+   */
+  pluginSidebarItems?: VueSidebarItem[];
+  /**
+   * When true, the editor treats the `document` prop as a schema seed only and
+   * does not load it into ProseMirror on mount. Content is expected to come from
+   * external sources — typically `externalPlugins` such as `ySyncPlugin` from
+   * `y-prosemirror`, but also any code that dispatches transactions directly.
+   *
+   * You must still pass a `document` prop (e.g., `createEmptyDocument()`) so the
+   * editor can build its schema and render the shell.
+   */
+  externalContent?: boolean;
   /** Whether to show the zoom controls in the toolbar. */
   showZoomControl?: boolean;
   /** Initial zoom level. */
   initialZoom?: number;
   /** Custom toolbar content appended after the built-in controls. */
   toolbarExtra?: () => VNodeChild;
+  /**
+   * Custom content rendered while the document buffer is being parsed. Takes a
+   * render function (like `renderLogo` / `toolbarExtra`) or a plain
+   * `VNodeChild`. Omit to keep the default `Loading...` text.
+   */
+  loadingIndicator?: VNodeChild | (() => VNodeChild);
+  /**
+   * Empty state rendered while no document is loaded (no `document` /
+   * `documentBuffer` supplied, or a load produced no document). Takes a render
+   * function (like `renderLogo` / `toolbarExtra`) or a plain `VNodeChild`.
+   * Omit to render the default "No document loaded" empty state.
+   */
+  placeholder?: VNodeChild | (() => VNodeChild);
   /** Additional CSS class name on the editor root. */
   className?: string;
   /** Additional inline styles on the editor root. */
@@ -101,12 +154,25 @@ export interface DocxEditorProps {
    * Pass an empty array to hide the preset dropdown.
    */
   watermarkPresets?: readonly string[];
+  /** Print options for print preview */
+  printOptions?: PrintOptions;
   /**
    * Callback fired when the print action is triggered. Pass it to enable the
    * `File > Print` menu entry; omit to hide. The `editor.print()` ref method
    * also invokes this callback.
    */
   onPrint?: () => void;
+  /** Callback when content is copied */
+  onCopy?: () => void;
+  /** Callback when content is cut */
+  onCut?: () => void;
+  /** Callback when content is pasted */
+  onPaste?: () => void;
+  /**
+   * Callback fired once the editor serializes the document on save/download,
+   * with the .docx bytes. The `save()` ref method fires it too.
+   */
+  onSave?: (buffer: ArrayBuffer) => void;
   /**
    * Callback when a DOCX file is selected through `File > Open` or Cmd/Ctrl+O.
    * Pass it to route the picked file through your own import pipeline. Omit it
@@ -148,8 +214,73 @@ export interface DocxEditorProps {
   onCommentDelete?: (comment: Comment) => void;
   /** Callback fired when a reply is added to a comment via the UI. */
   onCommentReply?: (reply: Comment, parent: Comment) => void;
-  /** Callback fired with the full comment array whenever it changes (add/reply/resolve/delete). */
+  /**
+   * Controlled comments array. When provided, the editor reads comment thread
+   * metadata (text, author, replies, resolved status) from this prop instead
+   * of internal state, and emits every change through `onCommentsChange`.
+   *
+   * Use this with collaboration backends (Yjs, Liveblocks, Automerge, …) so
+   * comment threads sync across peers — the PM document only carries the
+   * range markers; thread metadata lives outside the doc and needs its own
+   * sync channel.
+   *
+   * If omitted, the editor falls back to internal state (current behavior).
+   * The granular `onCommentAdd`/`onCommentResolve`/`onCommentDelete`/
+   * `onCommentReply` callbacks fire in both modes.
+   */
+  comments?: Comment[];
+  /** Fires whenever the comments array changes (add/reply/resolve/unresolve/delete). Fires in both controlled and uncontrolled modes. */
   onCommentsChange?: (comments: Comment[]) => void;
+  /**
+   * Mount a controllable agent panel on the right side of the editor. The
+   * panel is the chrome (header, close button, drag-resize); the consumer
+   * supplies whatever content goes inside via `render` — typically a chat
+   * UI from `@ai-sdk/vue`'s `useChat`, `assistant-ui`, or any other
+   * framework. We do not ship message bubbles, a composer, or a chat engine.
+   *
+   * Three control patterns:
+   *  - **Uncontrolled**: `:agent-panel="{ render }"` — toolbar button + panel
+   *    close button toggle the panel. Width persists to localStorage.
+   *  - **Controlled**: `:agent-panel="{ render, open, onOpenChange }"` — the
+   *    consumer owns open state (e.g. tied to a global menu).
+   *  - **Headless**: omit `agentPanel`, use the toolkit directly via
+   *    `useAgentBridge` — render the panel anywhere you want.
+   */
+  agentPanel?: AgentPanelOptions;
+}
+
+/**
+ * Options for the agent panel mount on the right side of the editor.
+ *
+ * Three control patterns:
+ *  - **Uncontrolled**: `agentPanel={{ render }}` — toolbar button + panel
+ *    close button toggle the panel. Width persists to localStorage.
+ *  - **Controlled**: `agentPanel={{ render, open, onOpenChange }}` — the
+ *    consumer owns open state (e.g. tied to a global menu).
+ *  - **Headless**: omit `agentPanel`, use the toolkit directly via
+ *    `useAgentBridge` — render the panel anywhere you want.
+ */
+export interface AgentPanelOptions {
+  /** Render-prop returning the panel content. Called only when open. */
+  render: (ctx: { close: () => void }) => VNodeChild;
+  /** Controlled open state. Omit for uncontrolled. */
+  open?: boolean;
+  /** Fires when toolbar button or panel close button is clicked. */
+  onOpenChange?: (open: boolean) => void;
+  /** Show the toolbar toggle button. Default: true. */
+  showToolbarButton?: boolean;
+  /** Optional badge / dot on the toolbar button. */
+  toolbarBadge?: VNodeChild;
+  /** Optional panel title. Default: t('agentPanel.defaultTitle'). */
+  title?: string;
+  /** Optional panel header icon. Default: sparkle. */
+  icon?: VNodeChild;
+  /** Initial panel width in px (uncontrolled). Default: 360. */
+  defaultWidth?: number;
+  /** Min drag width. Default: 280. */
+  minWidth?: number;
+  /** Max drag width. Default: 600. */
+  maxWidth?: number;
 }
 
 /**

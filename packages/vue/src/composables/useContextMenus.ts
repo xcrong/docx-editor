@@ -72,6 +72,27 @@ export interface UseContextMenusOptions {
    * silent no-op (never a blank tab, #88).
    */
   navigateToBookmark?: (bookmarkName: string) => boolean;
+  /**
+   * Fires after an image is copied. The image branch writes the clipboard via
+   * `navigator.clipboard.write` (no DOM `copy` event), so the editor's copy
+   * listener misses it. (#195)
+   */
+  onCopy?: () => void;
+  /**
+   * Fires after an image is cut. The image branch writes the clipboard via
+   * `copyImageToClipboard` (no DOM `cut` event), so the editor's container
+   * listener misses it. Text cut stays with the DOM `cut` event path. (#196)
+   */
+  onCut?: () => void;
+  /**
+   * Fires after clipboard content is pasted. The context menu reads the
+   * clipboard through `navigator.clipboard`, so its image and plain-text
+   * branches insert through a transaction and fire no DOM `paste` event. Rich
+   * HTML is re-dispatched as a synthetic bubbling `paste` event instead, which
+   * the editor's container listener already reports — this callback stays
+   * silent there so a paste fires `onPaste` exactly once. (#198)
+   */
+  onPaste?: () => void;
 }
 
 export interface UseContextMenusReturn {
@@ -266,6 +287,7 @@ export function useContextMenus(opts: UseContextMenusOptions): UseContextMenusRe
             view.dispatch(view.state.tr.delete(pos, pos + node.nodeSize));
             opts.selectedImage.value = null;
           }
+          opts.onCut?.();
         } else {
           // Focus the hidden PM first so the browser's clipboard op targets it.
           // The hidden editor is off-screen (left: -9999px) and not focused
@@ -278,20 +300,31 @@ export function useContextMenus(opts: UseContextMenusOptions): UseContextMenusRe
       case 'copy':
         if (opts.selectedImage.value) {
           copyImageToClipboard(view, opts.selectedImage.value.pmPos);
+          opts.onCopy?.();
         } else {
           view.focus();
           document.execCommand('copy');
         }
         break;
       case 'paste':
-        pasteFromClipboard(view);
+        void pasteFromClipboard(view)
+          .then((outcome) => {
+            // `'dom-paste'` re-enters as a bubbling DOM `paste` event on the
+            // view, which `useHostClipboardCallbacks` turns into `onPaste`.
+            if (outcome === 'direct') opts.onPaste?.();
+          })
+          .catch(() => {
+            // Clipboard read denied — nothing was pasted.
+          });
         break;
       case 'pasteAsPlainText':
         // Strip all formatting — insert the clipboard's text/plain only.
         navigator.clipboard
           .readText()
           .then((text) => {
-            if (text) view.dispatch(view.state.tr.insertText(text).scrollIntoView());
+            if (!text) return;
+            view.dispatch(view.state.tr.insertText(text).scrollIntoView());
+            opts.onPaste?.();
           })
           .catch(() => {
             // Clipboard read denied — nothing to paste.
