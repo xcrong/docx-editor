@@ -12,6 +12,25 @@ import {
 import { ExampleSwitcher } from '../../shared/ExampleSwitcher';
 import { AdapterSwitcher } from '../../shared/AdapterSwitcher';
 import { BrandLogo } from '../../shared/BrandLogo';
+import { locales, type LocaleCode } from '@xcrong/docx-editor-i18n';
+
+const LOCALE_OPTIONS: { code: LocaleCode; label: string }[] = [
+  { code: 'en', label: 'English' },
+  { code: 'zh-CN', label: '简体中文' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'fr', label: 'Français' },
+  { code: 'he', label: 'עברית' },
+  { code: 'hi', label: 'हिन्दी' },
+  { code: 'id', label: 'Bahasa Indonesia' },
+  { code: 'pl', label: 'Polski' },
+  { code: 'pt-BR', label: 'Português (Brasil)' },
+  { code: 'tr', label: 'Türkçe' },
+];
+
+function initialLocaleCode(): LocaleCode {
+  const requested = new URLSearchParams(window.location.search).get('locale');
+  return requested && requested in locales ? (requested as LocaleCode) : 'en';
+}
 
 const styles: Record<string, React.CSSProperties> = {
   container: {
@@ -68,6 +87,16 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '4px 8px',
     background: 'var(--doc-bg-subtle)',
     borderRadius: '4px',
+  },
+  localeSelect: {
+    padding: '5px 8px',
+    background: 'var(--doc-surface)',
+    border: '1px solid var(--doc-border)',
+    borderRadius: '6px',
+    cursor: 'pointer',
+    fontSize: '12px',
+    fontWeight: 500,
+    color: 'var(--doc-text)',
   },
 };
 
@@ -199,6 +228,8 @@ export function App() {
   const [fileName, setFileName] = useState<string>('sample.docx');
   const [status, setStatus] = useState<string>('');
   const [colorMode, setColorMode] = useState<'light' | 'dark'>('light');
+  const [localeCode, setLocaleCode] = useState<LocaleCode>(initialLocaleCode);
+  const editorLocale = localeCode === 'en' ? undefined : locales[localeCode];
   const disableFindReplaceShortcuts = useMemo(
     () => new URLSearchParams(window.location.search).get('disableFindReplaceShortcuts') === '1',
     []
@@ -392,6 +423,20 @@ export function App() {
   const renderTitleBarRight = useCallback(
     () => (
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <select
+          aria-label="Editor language"
+          data-testid="locale-select"
+          value={localeCode}
+          onChange={(e) => setLocaleCode(e.target.value as LocaleCode)}
+          onMouseDown={(e) => e.stopPropagation()}
+          style={styles.localeSelect}
+        >
+          {LOCALE_OPTIONS.map((opt) => (
+            <option key={opt.code} value={opt.code}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
         <ThemeToggle value={colorMode} onChange={setColorMode} />
         <label style={styles.fileInputLabel} onMouseDown={(e) => e.stopPropagation()}>
           <input
@@ -411,7 +456,7 @@ export function App() {
         {status && <span style={styles.status}>{status}</span>}
       </div>
     ),
-    [handleFileSelect, handleNewDocument, handleSave, status, colorMode]
+    [handleFileSelect, handleNewDocument, handleSave, status, colorMode, localeCode]
   );
 
   // Opt-in agent panel for E2E + manual smoke testing. Adds the right-hand
@@ -488,6 +533,7 @@ export function App() {
           externalPlugins={e2eTemplate ? templatePlugin.proseMirrorPlugins : undefined}
           author={randomAuthor}
           colorMode={colorMode}
+          i18n={editorLocale}
           onError={handleError}
           showToolbar={true}
           showRuler={!isMobile}
