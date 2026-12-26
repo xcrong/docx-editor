@@ -117,7 +117,9 @@
       <DefaultPlaceholder v-else />
     </div>
 
-    <div v-else-if="!isReady" class="docx-editor-vue__loading">
+    <!-- `externalContent` treats `document` as a schema seed only; the host owns
+         the content, so there is no parse phase to show a loading indicator for. -->
+    <div v-else-if="!isReady && !externalContent" class="docx-editor-vue__loading">
       <LoadingIndicatorSlot v-if="loadingIndicator" :content="loadingIndicator" />
       <template v-else>Loading...</template>
     </div>
@@ -549,6 +551,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   // Explicit `undefined` default: the prop is optional content, not a Boolean.
   pluginOverlays: undefined,
   pluginSidebarItems: () => [],
+  externalContent: false,
   showZoomControl: true,
   initialZoom: 1,
   toolbarExtra: undefined,
@@ -1231,6 +1234,7 @@ const { handleMenuAction, handleMenuTableInsert } = useMenuActions({
 useDocumentLifecycle({
   documentBuffer: () => props.documentBuffer,
   document: () => props.document,
+  externalContent: () => props.externalContent,
   loadDocumentBuffer,
   loadDocument,
   sidebarAutoOpenedRef,
