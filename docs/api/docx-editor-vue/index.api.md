@@ -93,6 +93,7 @@ export interface DocxEditorProps {
     rulerUnit?: 'inch' | 'cm';
     showFileOpen?: boolean;
     showHelpMenu?: boolean;
+    showMarginGuides?: boolean;
     showMenuBar?: boolean;
     showOutline?: boolean;
     showOutlineButton?: boolean;

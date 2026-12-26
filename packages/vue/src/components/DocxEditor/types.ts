@@ -51,6 +51,12 @@ export interface DocxEditorProps {
   showRuler?: boolean;
   /** Unit for ruler display (default: 'inch') */
   rulerUnit?: 'inch' | 'cm';
+  /**
+   * Whether to show page margin guides/boundaries (default: false).
+   * Declared for surface parity with React — neither adapter renders margin
+   * guides yet, so this is currently a no-op.
+   */
+  showMarginGuides?: boolean;
   /** Document name shown in the title bar. */
   documentName?: string;
   /** Whether the editor is read-only. */

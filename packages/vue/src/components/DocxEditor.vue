@@ -536,6 +536,7 @@ const props = withDefaults(defineProps<DocxEditorProps>(), {
   showMenuBar: true,
   showRuler: true,
   rulerUnit: 'inch',
+  showMarginGuides: false,
   documentName: '',
   readOnly: false,
   author: 'User',
