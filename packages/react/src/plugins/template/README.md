@@ -34,8 +34,9 @@ Both share the same `Document` model — they don't depend on each other directl
 ## Usage
 
 ```tsx
-import { DocxEditor, PluginHost, templatePlugin } from '@xcrong/docx-js-editor';
-import '@xcrong/docx-js-editor/styles.css';
+import { DocxEditor } from '@xcrong/docx-editor-react';
+import { PluginHost, templatePlugin } from '@xcrong/docx-editor-react/plugin-api';
+import '@xcrong/docx-editor-react/styles.css';
 
 function Editor({ file }: { file: ArrayBuffer }) {
   return (
@@ -51,10 +52,10 @@ function Editor({ file }: { file: ArrayBuffer }) {
 Use `createTemplatePlugin` for more control:
 
 ```tsx
-import { DocxEditor, PluginHost } from '@xcrong/docx-js-editor';
-import { createPlugin } from '@xcrong/docx-js-editor';
+import { DocxEditor } from '@xcrong/docx-editor-react';
+import { PluginHost, createTemplatePlugin } from '@xcrong/docx-editor-react/plugin-api';
 
-const myTemplatePlugin = createPlugin({
+const myTemplatePlugin = createTemplatePlugin({
   panelPosition: 'left', // 'left' | 'right' (default: 'right')
   panelWidth: 320, // default: 280
   defaultCollapsed: true, // start with panel collapsed
@@ -74,7 +75,7 @@ function Editor({ file }: { file: ArrayBuffer }) {
 To fill a template with data (outside the editor):
 
 ```tsx
-import { processTemplate } from '@xcrong/docx-js-editor';
+import { processTemplate } from '@xcrong/docx-editor-core/headless';
 
 const filled = await processTemplate(docxBuffer, {
   name: 'Jane Doe',
