@@ -1,5 +1,22 @@
 # @xcrong/docx-editor-i18n
 
+## 2.0.0
+
+### Patch Changes
+
+- 9a807d4: Fill the missing German (de) UI translations.
+- 965bab8: Translate remaining empty-state copy via i18n keys. Fixes #147.
+- 7a0500e: Fill the missing French (fr) UI translations.
+- 492842e: Fill the missing Hebrew (he) UI translations.
+- 0a5aed8: Fill the missing Hindi (hi) UI translations.
+- 534dd69: Fill the missing Indonesian (id) UI translations.
+- 8abdbc8: Fill the missing Polish (pl) UI translations.
+- 8b2780c: Fill the missing Brazilian Portuguese (pt-BR) UI translations.
+- 69d3b01: Fill the missing Turkish (tr) UI translations.
+- a476d2f: Fill the missing Simplified Chinese (zh-CN) UI translations.
+- c682b3f: Suggesting-mode structural revisions (T27-02, fixes #78): the Enter handler now delegates the split to the shared `splitBlockClearBorders` (one undo step, no style-inheritance drift); Backspace/Delete over a multi-paragraph selection marks inline deletions plus `pPrDel` on fully-covered paragraph marks; paragraph-property commands (alignment, indent, line spacing, style, spacing, tabs, bidi, section breaks) snapshot priors into `pPrChange` via `withSuggestingSnapshot` while suggesting is off behavior is unchanged. Enforces `w:rPrChange` as the last child of `w:rPr`. Adds the four missing `revisions.*` i18n keys (`paragraphMarkPropertiesChanged`, `sectionPropertiesChanged`, `runPropertiesChanged`, `tableGridChanged`).
+- bf6c406: Complete the Simplified Chinese (zh-CN) locale: translate the 63 remaining strings (track changes toolbar, revisions, context menu, zoom, section breaks, etc.) and polish a few existing wordings. Fixes #215.
+
 ## 1.10.3
 
 ## 1.10.2
